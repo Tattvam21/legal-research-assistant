@@ -1,14 +1,22 @@
 from app.database import connect, save_law
 from app.dpdp_act import parse_dpdp_act
 from app.parser import split_sections
-from app.pdf_reader import clean_it_act, read_pdf
+from app.pdf_reader import (
+    clean_dpdp_rules,
+    clean_intermediary_rules,
+    clean_it_act,
+    read_pdf,
+)
 
 IT_ACT_URL = "https://indiacode.gov.in/items/d41fe391-b9c0-40b1-afdc-ad034c7ac62f"
 DPDP_ACT_URL = "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf"
+DPDP_RULES_URL = "https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf"
+INTERMEDIARY_RULES_URL = "https://www.meity.gov.in/static/uploads/2026/03/0b576f2071694b52e4cd6bb1b6dfab1e.pdf"
 
 DPDP_IN_FORCE = {"1", "2", "18", "19", "20", "21", "22", "23", "24", "25", "26",
                  "35", "38", "39", "40", "41", "42", "43"}
 DPDP_PARTLY = {"6", "27", "44"}
+DPDP_RULES_IN_FORCE = {"1", "2", "4", "17", "18", "19", "20", "21"}
 
 
 def it_act_status(section):
@@ -25,25 +33,77 @@ def dpdp_act_status(section):
     return "not yet in force"
 
 
+def dpdp_rules_status(section):
+    if section["number"] in DPDP_RULES_IN_FORCE:
+        return "in force"
+    return "not yet in force"
+
+
 def load_it_act(conn):
     text = clean_it_act(read_pdf("corpus/it-act-2000/source.pdf"))
     sections = split_sections(text)
     for section in sections:
         section["status"] = it_act_status(section)
-    save_law(conn, "Information Technology Act, 2000", "IT Act", IT_ACT_URL, sections)
+    save_law(
+        conn,
+        "Information Technology Act, 2000",
+        "IT Act",
+        "Section",
+        IT_ACT_URL,
+        sections,
+    )
 
 
 def load_dpdp_act(conn):
     sections = parse_dpdp_act("corpus/dpdp-act-2023/source.pdf")
     for section in sections:
         section["status"] = dpdp_act_status(section)
-    save_law(conn, "Digital Personal Data Protection Act, 2023", "DPDP Act", DPDP_ACT_URL, sections)
+    save_law(
+        conn,
+        "Digital Personal Data Protection Act, 2023",
+        "DPDP Act",
+        "Section",
+        DPDP_ACT_URL,
+        sections,
+    )
+
+
+def load_dpdp_rules(conn):
+    text = clean_dpdp_rules(read_pdf("corpus/dpdp-rules-2025/source.pdf"))
+    sections = split_sections(text)
+    for section in sections:
+        section["status"] = dpdp_rules_status(section)
+    save_law(
+        conn,
+        "Digital Personal Data Protection Rules, 2025",
+        "DPDP Rules",
+        "Rule",
+        DPDP_RULES_URL,
+        sections,
+    )
+
+
+def load_intermediary_rules(conn):
+    text = clean_intermediary_rules(read_pdf("corpus/intermediary-rules-2021/source.pdf"))
+    sections = split_sections(text)
+    for section in sections:
+        section["status"] = "in force"
+    save_law(
+        conn,
+        "IT (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021",
+        "Intermediary Rules",
+        "Rule",
+        INTERMEDIARY_RULES_URL,
+        sections,
+    )
 
 
 if __name__ == "__main__":
     conn = connect()
     load_it_act(conn)
     load_dpdp_act(conn)
+    load_dpdp_rules(conn)
+    load_intermediary_rules(conn)
     rows = conn.execute(
         """
         SELECT documents.short_name, sections.status, COUNT(*) AS total

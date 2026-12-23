@@ -1,6 +1,6 @@
 import re
 
-PATTERN = r"^\s*(?:\d*\[)?(\d+[A-Z]*)\.\s+(.+?)\.(?:[–—]|\])(.*)$"
+PATTERN = r"^\s*(?:\d*\[)?(\d+[A-Z]*)\.\s*(.+?)\.(?:\s*[–—]|\])(.*)$"
 START = r"^\s*(?:\d*\[)?\d+[A-Z]*\.\s"
 
 SAMPLE = """43. First heading.–Text of the first section.

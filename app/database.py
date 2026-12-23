@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS documents (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL UNIQUE,
     short_name TEXT NOT NULL UNIQUE,
+    unit TEXT NOT NULL,
     source_url TEXT NOT NULL
 );
 
@@ -36,10 +37,10 @@ def connect():
     return conn
 
 
-def save_law(conn, title, short_name, source_url, sections):
+def save_law(conn, title, short_name, unit, source_url, sections):
     cursor = conn.execute(
-        "INSERT INTO documents (title, short_name, source_url) VALUES (?, ?, ?)",
-        (title, short_name, source_url),
+        "INSERT INTO documents (title, short_name, unit, source_url) VALUES (?, ?, ?, ?)",
+        (title, short_name, unit, source_url),
     )
     document_id = cursor.lastrowid
     for section in sections:
@@ -57,8 +58,8 @@ def save_law(conn, title, short_name, source_url, sections):
 def find_section(conn, document_id, number):
     cursor = conn.execute(
         """
-        SELECT documents.short_name, sections.number, sections.heading,
-               sections.text, sections.status
+        SELECT documents.short_name, documents.unit, sections.number,
+               sections.heading, sections.text, sections.status
         FROM sections
         JOIN documents ON documents.id = sections.document_id
         WHERE sections.document_id = ? AND sections.number = ?

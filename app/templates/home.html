@@ -28,9 +28,8 @@
     <ul>
         {% for section in sections %}
         <li>
-            <a href="/sections/{{ section.document_id }}/{{ section.number }}">{{ section.short_name }}, Section {{
-                section.number }}</a>:
-            {{ section.heading }} ({{ section.status }})
+            <a href="/sections/{{ section.document_id }}/{{ section.number }}">{{ section.short_name }}, {{ section.unit
+                }} {{ section.number }}</a>:
         </li>
         {% endfor %}
     </ul>

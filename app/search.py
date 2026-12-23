@@ -14,8 +14,8 @@ def keyword_search(conn, question, limit=5):
         return []
     cursor = conn.execute(
         """
-        SELECT documents.short_name, sections.document_id, sections.number,
-               sections.heading, sections.text, sections.status
+        SELECT documents.short_name, documents.unit, sections.document_id,
+               sections.number, sections.heading, sections.text, sections.status
         FROM sections_fts
         JOIN sections ON sections.id = sections_fts.rowid
         JOIN documents ON documents.id = sections.document_id
@@ -32,5 +32,13 @@ if __name__ == "__main__":
     conn = connect()
     question = input("Your question: ")
     for section in keyword_search(conn, question):
-        print(section["number"], "|", section["heading"], "|", section["status"])
+        print(
+            section["short_name"],
+            section["unit"],
+            section["number"],
+            "|",
+            section["heading"],
+            "|",
+            section["status"],
+        )
     conn.close()
