@@ -1,0 +1,65 @@
+import os
+import sqlite3
+
+DB_PATH = "data/library.db"
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS documents (
+    id INTEGER PRIMARY KEY,
+    title TEXT NOT NULL UNIQUE,
+    source_url TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sections (
+    id INTEGER PRIMARY KEY,
+    document_id INTEGER NOT NULL REFERENCES documents(id),
+    number TEXT NOT NULL,
+    heading TEXT NOT NULL,
+    text TEXT NOT NULL,
+    status TEXT NOT NULL,
+    UNIQUE (document_id, number)
+);
+"""
+
+
+def connect():
+    os.makedirs("data", exist_ok=True)
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    conn.executescript(SCHEMA)
+    return conn
+
+
+def save_law(conn, title, source_url, sections):
+    cursor = conn.execute(
+        "INSERT INTO documents (title, source_url) VALUES (?, ?)",
+        (title, source_url),
+    )
+    document_id = cursor.lastrowid
+    for section in sections:
+        status = "omitted" if section["heading"].startswith("[") else "in force"
+        conn.execute(
+            "INSERT INTO sections (document_id, number, heading, text, status) VALUES (?, ?, ?, ?, ?)",
+            (document_id, section["number"], section["heading"], section["text"], status),
+        )
+    conn.commit()
+
+
+def find_section(conn, document_id, number):
+    cursor = conn.execute(
+        "SELECT number, heading, text, status FROM sections WHERE document_id = ? AND number = ?",
+        (document_id, number),
+    )
+    return cursor.fetchone()
+
+
+if __name__ == "__main__":
+    conn = connect()
+    for number in ["43A", "66A", "99Z"]:
+        section = find_section(conn, 1, number)
+        if section:
+            print(number, "|", section["heading"], "|", section["status"])
+        else:
+            print(number, "| NOT FOUND")
+    conn.close()
