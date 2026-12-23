@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <title>Legal Research Assistant</title>
+</head>
+
+<body>
+    <h1>Legal Research Assistant</h1>
+
+    <form method="post" action="/">
+        <label for="question">Your question</label>
+        <input id="question" name="question" size="70" value="{{ question }}" required>
+        <button type="submit">Ask</button>
+    </form>
+
+    {% if sections is defined %}
+    {% if answer %}
+    <h2>Answer</h2>
+    <p>{{ answer }}</p>
+    <h2>Sections searched</h2>
+    {% else %}
+    <h2>No answer found</h2>
+    <p>The law in this library does not answer this question. These are the closest sections:</p>
+    {% endif %}
+
+    <ul>
+        {% for section in sections %}
+        <li>
+            <a href="/sections/{{ section.document_id }}/{{ section.number }}">Section {{ section.number }}</a>:
+            {{ section.heading }} ({{ section.status }})
+        </li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</body>
+
+</html>
