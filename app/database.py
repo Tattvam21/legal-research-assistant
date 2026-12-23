@@ -7,6 +7,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS documents (
     id INTEGER PRIMARY KEY,
     title TEXT NOT NULL UNIQUE,
+    short_name TEXT NOT NULL UNIQUE,
     source_url TEXT NOT NULL
 );
 
@@ -35,17 +36,16 @@ def connect():
     return conn
 
 
-def save_law(conn, title, source_url, sections):
+def save_law(conn, title, short_name, source_url, sections):
     cursor = conn.execute(
-        "INSERT INTO documents (title, source_url) VALUES (?, ?)",
-        (title, source_url),
+        "INSERT INTO documents (title, short_name, source_url) VALUES (?, ?, ?)",
+        (title, short_name, source_url),
     )
     document_id = cursor.lastrowid
     for section in sections:
-        status = "omitted" if section["heading"].startswith("[") else "in force"
         cursor = conn.execute(
             "INSERT INTO sections (document_id, number, heading, text, status) VALUES (?, ?, ?, ?, ?)",
-            (document_id, section["number"], section["heading"], section["text"], status),
+            (document_id, section["number"], section["heading"], section["text"], section["status"]),
         )
         conn.execute(
             "INSERT INTO sections_fts (rowid, number, heading, text) VALUES (?, ?, ?, ?)",
@@ -56,7 +56,13 @@ def save_law(conn, title, source_url, sections):
 
 def find_section(conn, document_id, number):
     cursor = conn.execute(
-        "SELECT number, heading, text, status FROM sections WHERE document_id = ? AND number = ?",
+        """
+        SELECT documents.short_name, sections.number, sections.heading,
+               sections.text, sections.status
+        FROM sections
+        JOIN documents ON documents.id = sections.document_id
+        WHERE sections.document_id = ? AND sections.number = ?
+        """,
         (document_id, number),
     )
     return cursor.fetchone()

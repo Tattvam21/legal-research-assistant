@@ -14,10 +14,11 @@ def keyword_search(conn, question, limit=5):
         return []
     cursor = conn.execute(
         """
-        SELECT sections.document_id, sections.number, sections.heading,
-               sections.text, sections.status
+        SELECT documents.short_name, sections.document_id, sections.number,
+               sections.heading, sections.text, sections.status
         FROM sections_fts
         JOIN sections ON sections.id = sections_fts.rowid
+        JOIN documents ON documents.id = sections.document_id
         WHERE sections_fts MATCH ?
         ORDER BY bm25(sections_fts)
         LIMIT ?
