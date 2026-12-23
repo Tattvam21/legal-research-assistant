@@ -19,6 +19,10 @@ CREATE TABLE IF NOT EXISTS sections (
     status TEXT NOT NULL,
     UNIQUE (document_id, number)
 );
+
+CREATE VIRTUAL TABLE IF NOT EXISTS sections_fts USING fts5(
+    number, heading, text, tokenize = 'porter'
+);
 """
 
 
@@ -39,9 +43,13 @@ def save_law(conn, title, source_url, sections):
     document_id = cursor.lastrowid
     for section in sections:
         status = "omitted" if section["heading"].startswith("[") else "in force"
-        conn.execute(
+        cursor = conn.execute(
             "INSERT INTO sections (document_id, number, heading, text, status) VALUES (?, ?, ?, ?, ?)",
             (document_id, section["number"], section["heading"], section["text"], status),
+        )
+        conn.execute(
+            "INSERT INTO sections_fts (rowid, number, heading, text) VALUES (?, ?, ?, ?)",
+            (cursor.lastrowid, section["number"], section["heading"], section["text"]),
         )
     conn.commit()
 
