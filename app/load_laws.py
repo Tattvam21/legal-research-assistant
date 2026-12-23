@@ -84,7 +84,7 @@ def load_dpdp_rules(conn):
 
 
 def load_intermediary_rules(conn):
-    text = clean_intermediary_rules(read_pdf("corpus/intermediary-rules-2021/source.pdf"))
+    text = clean_intermediary_rules(read_pdf("corpus/intermediary-rules-2021/source.pdf", smallest=11))
     sections = split_sections(text)
     for section in sections:
         section["status"] = "in force"

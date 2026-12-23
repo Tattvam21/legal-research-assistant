@@ -2,18 +2,27 @@ from pypdf import PdfReader
 
 from app.parser import split_sections
 
-def read_pdf(path):
-    reader = PdfReader(path)
-    pages = []
-    for page in reader.pages:
-        pages.append(page.extract_text())
-    return "\n".join(pages)
+
+def read_pdf(path, smallest=0):
+    parts = []
+
+    def keep_large_text(text, cm, tm, font, size):
+        if size >= smallest:
+            parts.append(text)
+        elif "\n" in text:
+            parts.append("\n")
+
+    for page in PdfReader(path).pages:
+        page.extract_text(visitor_text=keep_large_text)
+        parts.append("\n")
+    return "".join(parts)
 
 
 def clean_it_act(text):
     start = text.index("BE it enacted")
     text = text[start:]
     return text.replace("266A. [", "66A. [")
+
 
 def clean_dpdp_rules(text):
     start = text.index("MINISTRY OF ELECTRONICS")
@@ -28,6 +37,7 @@ def clean_intermediary_rules(text):
         "3. Due diligence by an intermediary.—(1) An",
     )
 
+
 if __name__ == "__main__":
     text = read_pdf("corpus/it-act-2000/source.pdf")
     text = clean_it_act(text)
@@ -35,7 +45,3 @@ if __name__ == "__main__":
     print("Sections found:", len(sections))
     for section in sections:
         print(section["number"], "|", section["heading"])
-
-
-
-
