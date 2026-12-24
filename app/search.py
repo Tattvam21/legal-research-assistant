@@ -8,19 +8,21 @@ def make_query(question):
     return " OR ".join(f'"{word}"' for word in words)
 
 
-def keyword_search(conn, question, limit=5):
+def keyword_search(conn, question, limit=8):
     query = make_query(question)
     if not query:
         return []
     cursor = conn.execute(
         """
         SELECT documents.short_name, documents.unit, sections.document_id,
-               sections.number, sections.heading, sections.text, sections.status
-        FROM sections_fts
-        JOIN sections ON sections.id = sections_fts.rowid
+               sections.number, chunks.place, sections.heading, chunks.text,
+               sections.status
+        FROM chunks_fts
+        JOIN chunks ON chunks.id = chunks_fts.rowid
+        JOIN sections ON sections.id = chunks.section_id
         JOIN documents ON documents.id = sections.document_id
-        WHERE sections_fts MATCH ?
-        ORDER BY bm25(sections_fts)
+        WHERE chunks_fts MATCH ?
+        ORDER BY bm25(chunks_fts)
         LIMIT ?
         """,
         (query, limit),
@@ -31,14 +33,14 @@ def keyword_search(conn, question, limit=5):
 if __name__ == "__main__":
     conn = connect()
     question = input("Your question: ")
-    for section in keyword_search(conn, question):
+    for chunk in keyword_search(conn, question):
         print(
-            section["short_name"],
-            section["unit"],
-            section["number"],
+            chunk["short_name"],
+            chunk["unit"],
+            chunk["number"] + chunk["place"],
             "|",
-            section["heading"],
+            chunk["heading"],
             "|",
-            section["status"],
+            chunk["status"],
         )
     conn.close()

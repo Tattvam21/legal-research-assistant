@@ -5,63 +5,108 @@ from app.llm import ask_llm
 from app.search import keyword_search
 
 RULES = """You are a legal research assistant.
-Answer the question using ONLY the sections below.
-After each statement, cite its law and section exactly like this: [IT Act, Section 12] or [DPDP Rules, Rule 3].
+Answer the question in full sentences, using ONLY the law below.
+End every sentence with the exact place it comes from, like this: [IT Act, Section 12(1)] or [DPDP Rules, Rule 3].
+An answer without a place in square brackets is not allowed.
 Never mention a section that is not below.
 If a section is marked omitted, say that it is no longer law.
-If the sections do not answer the question, reply with only: NOT_FOUND"""
+If the law below does not answer the question, reply with only: NOT_FOUND"""
+
+RETRY = """That answer has a missing or wrong place in square brackets.
+Write it again and end every sentence with the correct place from the law above."""
+
+CITATION = r"\[([^\[\],]+), (Section|Rule) (\d+[A-Z]*)((?:\(\w+\))*)"
+MENTION = r"(?:section|rule)\s+(\d+[A-Z]*)"
 
 
-def build_prompt(question, sections):
+def make_label(chunk):
+    return f"{chunk['short_name']}, {chunk['unit']} {chunk['number']}{chunk['place']}"
+
+
+def build_prompt(question, chunks):
     parts = [RULES]
-    for section in sections:
+    for chunk in chunks:
         parts.append(
-            f"[{section['short_name']}, {section['unit']} {section['number']}] {section['heading']} "
-            f"(status: {section['status']})\n{section['text']}"
+            f"[{make_label(chunk)}] {chunk['heading']} "
+            f"(status: {chunk['status']})\n{chunk['text']}"
         )
     parts.append(f"Question: {question}")
     return "\n\n".join(parts)
 
 
-def find_citations(draft):
-    return set(re.findall(r"\[([^\[\],]+), (Section|Rule) (\d+[A-Z]*)", draft))
+def place_exists(place, chunk):
+    if chunk["place"].startswith(place):
+        return True
+    if not place.startswith(chunk["place"]):
+        return False
+    deeper = place[len(chunk["place"]):]
+    return all(mark in chunk["text"] for mark in re.findall(r"\(\w+\)", deeper))
 
 
-def check_citations(draft, sections):
-    cited = find_citations(draft)
-    allowed = {(section["short_name"], section["unit"], section["number"]) for section in sections}
-    mentioned = set(re.findall(r"(?:section|rule)\s+(\d+[A-Z]*)", draft, re.IGNORECASE))
-    numbers = {section["number"] for section in sections}
-    return bool(cited) and cited <= allowed and mentioned <= numbers
+def citation_exists(citation, chunks):
+    short_name, unit, number, place = citation
+    for chunk in chunks:
+        same_section = (chunk["short_name"], chunk["unit"], chunk["number"]) == (short_name, unit, number)
+        if same_section and place_exists(place, chunk):
+            return True
+    return False
 
 
-def add_warnings(draft, sections):
-    cited = find_citations(draft)
-    for section in sections:
-        name = (section["short_name"], section["unit"], section["number"])
-        if name in cited and section["status"] != "in force":
-            draft += f"\n\nWarning: {name[0]}, {name[1]} {name[2]} is {section['status']}."
+def check_citations(draft, chunks):
+    citations = re.findall(CITATION, draft)
+    if not citations:
+        return False
+    if not all(citation_exists(citation, chunks) for citation in citations):
+        return False
+    known = {chunk["number"] for chunk in chunks}
+    for chunk in chunks:
+        known.update(re.findall(MENTION, chunk["text"], re.IGNORECASE))
+    mentioned = set(re.findall(MENTION, draft, re.IGNORECASE))
+    return mentioned <= known
+
+
+def add_warnings(draft, chunks):
+    cited = {citation[:3] for citation in re.findall(CITATION, draft)}
+    warned = set()
+    for chunk in chunks:
+        name = (chunk["short_name"], chunk["unit"], chunk["number"])
+        if name in cited and name not in warned and chunk["status"] != "in force":
+            warned.add(name)
+            draft += f"\n\nWarning: {name[0]}, {name[1]} {name[2]} is {chunk['status']}."
+    return draft
+
+
+def write_answer(question, chunks):
+    prompt = build_prompt(question, chunks)
+    draft = ask_llm(prompt)
+    if "NOT_FOUND" in draft:
+        return None
+    if check_citations(draft, chunks):
+        return draft
+    draft = ask_llm(f"{prompt}\n\nYour last answer was: {draft}\n{RETRY}")
+    if "NOT_FOUND" in draft or not check_citations(draft, chunks):
+        return None
     return draft
 
 
 def answer(conn, question):
-    sections = keyword_search(conn, question)
-    if not sections:
-        return None, sections
-    draft = ask_llm(build_prompt(question, sections))
-    if "NOT_FOUND" in draft or not check_citations(draft, sections):
-        return None, sections
-    return add_warnings(draft, sections), sections
+    chunks = keyword_search(conn, question)
+    if not chunks:
+        return None, chunks
+    draft = write_answer(question, chunks)
+    if draft is None:
+        return None, chunks
+    return add_warnings(draft, chunks), chunks
 
 
 if __name__ == "__main__":
     conn = connect()
     question = input("Your question: ")
-    text, sections = answer(conn, question)
+    text, chunks = answer(conn, question)
     if text:
         print(text)
     else:
-        print("I cannot answer this from the law I have. Closest sections:")
-        for section in sections:
-            print("-", section["short_name"], section["unit"], section["number"], section["heading"])
+        print("I cannot answer this from the law I have. Closest places:")
+        for chunk in chunks:
+            print("-", make_label(chunk), chunk["heading"])
     conn.close()
