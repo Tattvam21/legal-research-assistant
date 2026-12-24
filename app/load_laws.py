@@ -1,10 +1,12 @@
 from app.database import connect, save_law
-from app.dpdp_act import parse_dpdp_act
-from app.parser import split_sections
+from app.dpdp_act import parse_dpdp_act, parse_schedule
+from app.parser import split_schedules, split_sections
 from app.pdf_reader import (
     clean_dpdp_rules,
+    clean_dpdp_rules_schedules,
     clean_intermediary_rules,
     clean_it_act,
+    clean_it_act_schedule,
     read_pdf,
 )
 
@@ -16,7 +18,8 @@ INTERMEDIARY_RULES_URL = "https://www.meity.gov.in/static/uploads/2026/03/0b576f
 DPDP_IN_FORCE = {"1", "2", "18", "19", "20", "21", "22", "23", "24", "25", "26",
                  "35", "38", "39", "40", "41", "42", "43"}
 DPDP_PARTLY = {"6", "27", "44"}
-DPDP_RULES_IN_FORCE = {"1", "2", "4", "17", "18", "19", "20", "21"}
+DPDP_RULES_IN_FORCE = {"1", "2", "4", "17", "18", "19", "20", "21",
+                       "First Schedule", "Fifth Schedule", "Sixth Schedule"}
 
 
 def it_act_status(section):
@@ -40,8 +43,9 @@ def dpdp_rules_status(section):
 
 
 def load_it_act(conn):
-    text = clean_it_act(read_pdf("corpus/it-act-2000/source.pdf"))
-    sections = split_sections(text)
+    text = read_pdf("corpus/it-act-2000/source.pdf")
+    sections = split_sections(clean_it_act(text))
+    sections += split_schedules(clean_it_act_schedule(text))
     for section in sections:
         section["status"] = it_act_status(section)
     save_law(
@@ -55,7 +59,8 @@ def load_it_act(conn):
 
 
 def load_dpdp_act(conn):
-    sections = parse_dpdp_act("corpus/dpdp-act-2023/source.pdf")
+    path = "corpus/dpdp-act-2023/source.pdf"
+    sections = parse_dpdp_act(path) + [parse_schedule(path)]
     for section in sections:
         section["status"] = dpdp_act_status(section)
     save_law(
@@ -69,8 +74,9 @@ def load_dpdp_act(conn):
 
 
 def load_dpdp_rules(conn):
-    text = clean_dpdp_rules(read_pdf("corpus/dpdp-rules-2025/source.pdf"))
-    sections = split_sections(text)
+    text = read_pdf("corpus/dpdp-rules-2025/source.pdf")
+    sections = split_sections(clean_dpdp_rules(text))
+    sections += split_schedules(clean_dpdp_rules_schedules(text))
     for section in sections:
         section["status"] = dpdp_rules_status(section)
     save_law(

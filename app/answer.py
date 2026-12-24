@@ -1,25 +1,29 @@
 import re
+
 from app.database import connect
 from app.llm import ask_llm
 from app.search import search
 
 RULES = """You are a legal research assistant.
 Answer the question in full sentences, using ONLY the law below.
-End every sentence with the exact place it comes from, like this: [IT Act, Section 12(1)] or [DPDP Rules, Rule 3].
+End every sentence with the exact place it comes from, like this: [IT Act, Section 12(1)], [DPDP Rules, Rule 3] or [DPDP Act, Schedule].
 An answer without a place in square brackets is not allowed.
 Never mention a section that is not below.
 If a section is marked omitted, say that it is no longer law.
 If the law below does not answer the question, reply with only: NOT_FOUND"""
 
 RETRY = """That answer has a missing or wrong place in square brackets.
-Write it again and end every sentence with the correct place from the law above."""
+Write it again and end every sentence with the correct place from the law above.
+Inside the brackets write only the law and one place, like [IT Act, Section 12(1)] or [DPDP Rules, First Schedule].
+Do not write words like "item" or "and" inside the brackets. For two places, use two pairs of brackets."""
 
-CITATION = r"\[([^\[\],]+), (Section|Rule) (\d+[A-Z]*)((?:\(\w+\))*)"
+BRACKET = r"\[([^\[\]]*(?:Section|Rule|Schedule)[^\[\]]*)\]"
+CITATION = r"([^,]+), ((?:Section|Rule) \d+[A-Z]*|(?:[A-Z][a-z]+ )?Schedule)((?:\(\w+\))*)"
 MENTION = r"(?:section|rule)\s+(\d+[A-Z]*)"
 
 
 def make_label(chunk):
-    return f"{chunk['short_name']}, {chunk['unit']} {chunk['number']}{chunk['place']}"
+    return f"{chunk['short_name']}, {chunk['name']}{chunk['place']}"
 
 
 def build_prompt(question, chunks):
@@ -42,17 +46,27 @@ def place_exists(place, chunk):
     return all(mark in chunk["text"] for mark in re.findall(r"\(\w+\)", deeper))
 
 
+def find_citations(draft):
+    citations = []
+    for text in re.findall(BRACKET, draft):
+        match = re.fullmatch(CITATION, text)
+        citations.append(match.groups() if match else None)
+    return citations
+
+
 def citation_exists(citation, chunks):
-    short_name, unit, number, place = citation
+    if citation is None:
+        return False
+    short_name, name, place = citation
     for chunk in chunks:
-        same_section = (chunk["short_name"], chunk["unit"], chunk["number"]) == (short_name, unit, number)
+        same_section = (chunk["short_name"], chunk["name"]) == (short_name, name)
         if same_section and place_exists(place, chunk):
             return True
     return False
 
 
 def check_citations(draft, chunks):
-    citations = re.findall(CITATION, draft)
+    citations = find_citations(draft)
     if not citations:
         return False
     if not all(citation_exists(citation, chunks) for citation in citations):
@@ -65,13 +79,13 @@ def check_citations(draft, chunks):
 
 
 def add_warnings(draft, chunks):
-    cited = {citation[:3] for citation in re.findall(CITATION, draft)}
+    cited = {citation[:2] for citation in find_citations(draft)}
     warned = set()
     for chunk in chunks:
-        name = (chunk["short_name"], chunk["unit"], chunk["number"])
+        name = (chunk["short_name"], chunk["name"])
         if name in cited and name not in warned and chunk["status"] != "in force":
             warned.add(name)
-            draft += f"\n\nWarning: {name[0]}, {name[1]} {name[2]} is {chunk['status']}."
+            draft += f"\n\nWarning: {name[0]}, {name[1]} is {chunk['status']}."
     return draft
 
 

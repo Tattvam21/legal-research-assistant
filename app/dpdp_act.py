@@ -64,8 +64,38 @@ def parse_dpdp_act(path):
     return sections
 
 
+def parse_schedule(path):
+    rows = []
+    pieces = []
+
+    def visit(text, cm, tm, font, size):
+        x = tm[4]
+        y = tm[5]
+        if not text.strip() or not 300 < y < 650:
+            return
+        if x < 150:
+            rows.append(y)
+        else:
+            pieces.append((x, y, text))
+
+    PdfReader(path).pages[20].extract_text(visitor_text=visit)
+    lines = []
+    for number, top in enumerate(rows, start=1):
+        bottom = rows[number] if number < len(rows) else 0
+        row = [(x, text) for x, y, text in pieces if bottom + 1 < y < top + 1]
+        breach = "".join(text for x, text in row if x < 400)
+        penalty = "".join(text for x, text in row if x >= 400)
+        lines.append(f"{number}. {' '.join(breach.split())} Penalty: {' '.join(penalty.split())}")
+    return {
+        "number": "Schedule",
+        "heading": "Penalties, see section 33(1)",
+        "text": "\n".join(lines),
+    }
+
+
 if __name__ == "__main__":
     sections = parse_dpdp_act("corpus/dpdp-act-2023/source.pdf")
     print("Sections found:", len(sections))
     for section in sections:
         print(section["number"], "|", section["heading"])
+    print(parse_schedule("corpus/dpdp-act-2023/source.pdf")["text"])

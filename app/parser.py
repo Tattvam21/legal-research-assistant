@@ -3,10 +3,13 @@ import re
 PATTERN = r"^\s*(?:\d*\[)?(\d+[A-Z]*)\.\s*(.+?)\.(?:\s*[–—]|\])(.*)$"
 START = r"^\s*(?:\d*\[)?\d+[A-Z]*\.\s"
 
+SCHEDULE = r"^(?:\d\[THE )?([A-Z]+) SCHEDULE\s*\[(See [^\]]+)\]"
+
 SAMPLE = """43. First heading.–Text of the first section.
 This line continues it.
 43A. Second heading.–Text of the second section.
 44. Third heading.–Text of the third section."""
+
 
 def split_sections(text):
     lines = text.splitlines()
@@ -31,11 +34,20 @@ def split_sections(text):
         i += 1
     return sections
 
+
+def split_schedules(text):
+    matches = list(re.finditer(SCHEDULE, text, re.MULTILINE))
+    ends = [match.start() for match in matches[1:]] + [len(text)]
+    schedules = []
+    for match, end in zip(matches, ends):
+        schedules.append({
+            "number": match.group(1).title() + " Schedule",
+            "heading": match.group(2),
+            "text": text[match.end():end].strip(),
+        })
+    return schedules
+
+
 if __name__ == "__main__":
     for section in split_sections(SAMPLE):
         print(section["number"], "|", section["heading"], "|", section["text"])
-
-
-
-
-

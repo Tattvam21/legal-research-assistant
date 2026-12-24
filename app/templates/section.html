@@ -3,12 +3,12 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Section {{ section.number }}</title>
+    <title>{{ section.short_name }}, {{ section.name }}</title>
 </head>
 
 <body>
     <p><a href="/">Ask another question</a></p>
-    <h1>{{ section.short_name }}, {{ section.unit }} {{ section.number }}: {{ section.heading }}</h1>
+    <h1>{{ section.short_name }}, {{ section.name }}: {{ section.heading }}</h1>
     <p>Status: {{ section.status }}</p>
     <pre style="white-space: pre-wrap">{{ section.text }}</pre>
 </body>

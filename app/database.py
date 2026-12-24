@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS sections (
     id INTEGER PRIMARY KEY,
     document_id INTEGER NOT NULL REFERENCES documents(id),
     number TEXT NOT NULL,
+    name TEXT NOT NULL,
     heading TEXT NOT NULL,
     text TEXT NOT NULL,
     status TEXT NOT NULL,
@@ -64,8 +65,17 @@ def connect():
     return conn
 
 
+def make_name(unit, number):
+    if "Schedule" in number:
+        return number
+    return f"{unit} {number}"
+
+
 def save_chunks(conn, section_id, section):
-    chunks = split_chunks(section["text"])
+    if "Schedule" in section["number"]:
+        chunks = [{"place": "", "text": section["text"]}]
+    else:
+        chunks = split_chunks(section["text"])
     vectors = embed([f"{section['heading']}\n{chunk['text']}" for chunk in chunks])
     for chunk, vector in zip(chunks, vectors):
         cursor = conn.execute(
@@ -86,8 +96,15 @@ def save_law(conn, title, short_name, unit, source_url, sections):
     document_id = cursor.lastrowid
     for section in sections:
         cursor = conn.execute(
-            "INSERT INTO sections (document_id, number, heading, text, status) VALUES (?, ?, ?, ?, ?)",
-            (document_id, section["number"], section["heading"], section["text"], section["status"]),
+            "INSERT INTO sections (document_id, number, name, heading, text, status) VALUES (?, ?, ?, ?, ?, ?)",
+            (
+                document_id,
+                section["number"],
+                make_name(unit, section["number"]),
+                section["heading"],
+                section["text"],
+                section["status"],
+            ),
         )
         save_chunks(conn, cursor.lastrowid, section)
     conn.commit()
@@ -96,8 +113,8 @@ def save_law(conn, title, short_name, unit, source_url, sections):
 def find_section(conn, document_id, number):
     cursor = conn.execute(
         """
-        SELECT documents.short_name, documents.unit, sections.number,
-               sections.heading, sections.text, sections.status
+        SELECT documents.short_name, sections.name, sections.heading,
+               sections.text, sections.status
         FROM sections
         JOIN documents ON documents.id = sections.document_id
         WHERE sections.document_id = ? AND sections.number = ?

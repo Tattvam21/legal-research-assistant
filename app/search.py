@@ -50,8 +50,8 @@ def take_turns(first, second, limit):
 def get_chunk(conn, chunk_id):
     cursor = conn.execute(
         """
-        SELECT documents.short_name, documents.unit, sections.document_id,
-               sections.number, chunks.place, sections.heading, chunks.text,
+        SELECT documents.short_name, sections.document_id, sections.number,
+               sections.name, chunks.place, sections.heading, chunks.text,
                sections.status
         FROM chunks
         JOIN sections ON sections.id = chunks.section_id
@@ -63,7 +63,7 @@ def get_chunk(conn, chunk_id):
     return cursor.fetchone()
 
 
-def search(conn, question, limit=8):
+def search(conn, question, limit=10):
     by_keyword = keyword_search(conn, question)
     by_meaning = meaning_search(conn, question)
     chunk_ids = take_turns(by_keyword, by_meaning, limit)
@@ -76,8 +76,7 @@ if __name__ == "__main__":
     for chunk in search(conn, question):
         print(
             chunk["short_name"],
-            chunk["unit"],
-            chunk["number"] + chunk["place"],
+            chunk["name"] + chunk["place"],
             "|",
             chunk["heading"],
             "|",
