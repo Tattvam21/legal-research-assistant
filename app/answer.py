@@ -1,8 +1,7 @@
 import re
-
 from app.database import connect
 from app.llm import ask_llm
-from app.search import keyword_search
+from app.search import search
 
 RULES = """You are a legal research assistant.
 Answer the question in full sentences, using ONLY the law below.
@@ -90,7 +89,7 @@ def write_answer(question, chunks):
 
 
 def answer(conn, question):
-    chunks = keyword_search(conn, question)
+    chunks = search(conn, question)
     if not chunks:
         return None, chunks
     draft = write_answer(question, chunks)

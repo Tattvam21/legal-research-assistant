@@ -1,7 +1,9 @@
 import os
 import sqlite3
+from array import array
 
 from app.chunker import split_chunks
+from app.llm import embed
 
 DB_PATH = "data/library.db"
 
@@ -29,6 +31,7 @@ CREATE TABLE IF NOT EXISTS chunks (
     section_id INTEGER NOT NULL REFERENCES sections(id),
     place TEXT NOT NULL,
     text TEXT NOT NULL,
+    embedding BLOB NOT NULL,
     UNIQUE (section_id, place)
 );
 
@@ -62,10 +65,12 @@ def connect():
 
 
 def save_chunks(conn, section_id, section):
-    for chunk in split_chunks(section["text"]):
+    chunks = split_chunks(section["text"])
+    vectors = embed([f"{section['heading']}\n{chunk['text']}" for chunk in chunks])
+    for chunk, vector in zip(chunks, vectors):
         cursor = conn.execute(
-            "INSERT INTO chunks (section_id, place, text) VALUES (?, ?, ?)",
-            (section_id, chunk["place"], chunk["text"]),
+            "INSERT INTO chunks (section_id, place, text, embedding) VALUES (?, ?, ?, ?)",
+            (section_id, chunk["place"], chunk["text"], array("f", vector).tobytes()),
         )
         conn.execute(
             "INSERT INTO chunks_fts (rowid, number, heading, text) VALUES (?, ?, ?, ?)",
