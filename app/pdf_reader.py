@@ -20,7 +20,8 @@ def read_pdf(path, smallest=0):
 
 def clean_it_act(text):
     start = text.index("BE it enacted")
-    text = text[start:]
+    end = text.index("1[THE FIRST SCHEDULE")
+    text = text[start:end]
     return text.replace("266A. [", "66A. [")
 
 
