@@ -61,11 +61,15 @@ Each entry says what went wrong, why, and what fixed it.
 - **Cause:** the old server was paused with Ctrl+Z, so it still held port 8000.
 - **Fix:** end the old process. Stop the server with **Ctrl+C**, not Ctrl+Z.
 
+### 12. The DPDP Act start dates came from an unofficial website
+- **Problem:** the Act does not give its own start dates, and the government site blocked the automated download.
+- **Fix:** the official notification, G.S.R. 843(E) of 13 November 2025, was downloaded by hand and compared with our lists in `load_laws.py`.
+- **Check:** every date matched, so no code changed.
+
 ## Still open
 
 - **Unlawful content question:** the law says three hours, in Rule 3(1)(d). The app first answered 72 hours. After fix 4, a test copy answered three hours but cited "Rule 3(d)". Plan: split long sections into chunks.
 - **Slow answers:** that question took more than a minute because Rule 3 is very long. Plan: chunks.
 - **"Customer data leaked" does not find Section 43A:** keyword search needs matching words. Plan: add search by meaning (embeddings).
 - **Incomplete answer on Section 43A:** it left out "sensitive" and "negligent". Plan: add it to the evaluation questions.
-- **DPDP Act start dates:** taken from an unofficial website. They must be checked by hand against the official notification, G.S.R. 843(E).
 - **Missing text:** the DPDP Act penalty table and other schedules are not loaded properly yet.
