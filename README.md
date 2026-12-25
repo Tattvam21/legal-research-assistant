@@ -23,15 +23,28 @@ This is work in progress on a five-day project. It is a research aid and does no
 
 ## What you need
 
-- Python 3.11 or newer
+- [Python](https://www.python.org/downloads/) 3.11 or newer
 - [Ollama](https://ollama.com/download), which runs the AI models
 - About 7 GB of free disk space, mostly for the models
+- An internet connection for the setup. After that, the app works without one
 
 I tested the setup on an Apple M4 Mac with 32 GB of memory, using Python 3.11 and 3.14. I have not tested it on Windows or Linux.
 
 ## Set it up
 
-1. Install Ollama and open it. Then download the model that writes the answers (5.2 GB):
+1. Unzip the file. Open a terminal and go to the unzipped folder, the one that contains this README. If it is in your Downloads folder:
+
+   ```bash
+   cd ~/Downloads/legal-research-assistant
+   ```
+
+   Check your Python version. It must be 3.11 or newer:
+
+   ```bash
+   python3 --version
+   ```
+
+2. Install Ollama and open it. Then download the model that writes the answers (5.2 GB):
 
    ```bash
    ollama pull qwen3:8b
@@ -43,19 +56,19 @@ I tested the setup on an Apple M4 Mac with 32 GB of memory, using Python 3.11 an
    ollama pull bge-m3
    ```
 
-2. Open a terminal in the project folder, the one that contains this README. Create a virtual environment:
+3. Create a virtual environment, which keeps this app's packages separate from the rest of your computer:
 
    ```bash
    python3 -m venv .venv
    ```
 
-3. Turn it on:
+   Turn it on:
 
    ```bash
    source .venv/bin/activate
    ```
 
-   On Windows, use `python -m venv .venv` in step 2 and `.venv\Scripts\activate` here.
+   Your prompt should now start with `(.venv)`. On Windows, use `python` instead of `python3`, and `.venv\Scripts\activate` to turn it on.
 
 4. Install the packages:
 
@@ -71,15 +84,23 @@ I tested the setup on an Apple M4 Mac with 32 GB of memory, using Python 3.11 an
 
    This took about 35 seconds on the test computer. It prints a count for each law. The last line should be `Intermediary Rules | in force | 23`.
 
-6. Start the app:
+6. Start the app. Keep this terminal open while you use it:
 
    ```bash
    python -m uvicorn app.main:app
    ```
 
-7. Open <http://127.0.0.1:8000> in your browser.
+7. Open <http://127.0.0.1:8000> in your browser, type a question and click **Ask**.
 
-To stop the app, press Ctrl+C in the terminal. To start it again later, repeat steps 3, 6 and 7.
+To stop the app, press Ctrl+C in the terminal. To start it again later, open Ollama, go to the project folder in a terminal, and run these two commands:
+
+```bash
+source .venv/bin/activate
+```
+
+```bash
+python -m uvicorn app.main:app
+```
 
 ## Questions to try
 
@@ -92,7 +113,7 @@ To stop the app, press Ctrl+C in the terminal. To start it again later, repeat s
 | Does the IT Act apply to a will? | No, citing IT Act, First Schedule |
 | What is the punishment for murder? | No answer, because these laws don't cover it |
 
-Most answers took 2 to 25 seconds on the test computer, but one took about a minute.
+Most answers took up to about 30 seconds on the test computer, and one took about a minute.
 
 ## How it works
 
@@ -124,7 +145,8 @@ Most answers took 2 to 25 seconds on the test computer, but one took about a min
 | "No answer found" with no sections listed | The laws are not loaded. Run step 5 |
 | "UNIQUE constraint failed" when loading the laws | They are already loaded. To reload them, delete `data/library.db` and run step 5 again |
 | "Address already in use" | Another program is using port 8000. Add `--port 8001` to the command in step 6 and open <http://127.0.0.1:8001> |
-| "No module named ..." | Turn on the virtual environment (step 3), then repeat step 4 |
+| "No module named ..." | Go to the project folder, turn on the virtual environment (step 3), then repeat step 4 |
+| `ollama` or `python3` is "not found" | Install it from the links under "What you need", then open a new terminal |
 
 ## Remove it
 

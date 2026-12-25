@@ -66,10 +66,29 @@ Each entry says what went wrong, why, and what fixed it.
 - **Fix:** the official notification, G.S.R. 843(E) of 13 November 2025, was downloaded by hand and compared with our lists in `load_laws.py`.
 - **Check:** every date matched, so no code changed.
 
+## Search and citations (Day 2)
+
+### 13. Long rules made answers slow and citations vague
+- **Problem:** the unlawful content question took more than a minute and cited "Rule 3(d)", which does not exist.
+- **Fix:** search now returns small pieces, each with its exact place, and the checker verifies that place.
+- **Check:** the app answers three hours and cites Rule 3(1)(d).
+
+### 14. Keyword search missed questions worded differently from the law
+- **Problem:** "What is an intermediary?" was refused, and "customer data leaked" did not find Section 43A.
+- **Fix:** we added search by meaning with `bge-m3` and take results from both searches in turn.
+- **Check:** both questions are now answered from the right section.
+
+### 15. The penalty table's columns came out in the wrong order
+- **Cause:** the PDF does not store the table row by row.
+- **Fix:** `parse_schedule` in `dpdp_act.py` uses the position of each text on the page to rebuild the rows.
+
+### 16. The checker accepted a citation it had not fully checked
+- **Problem:** the AI cited "First Schedule, item 4", and "item 4" was never checked.
+- **Fix:** the whole citation must now match the expected format. If it does not, the app asks the AI once more, then refuses.
+
 ## Still open
 
-- **Unlawful content question:** the law says three hours, in Rule 3(1)(d). The app first answered 72 hours. After fix 4, a test copy answered three hours but cited "Rule 3(d)". Plan: split long sections into chunks.
-- **Slow answers:** that question took more than a minute because Rule 3 is very long. Plan: chunks.
-- **"Customer data leaked" does not find Section 43A:** keyword search needs matching words. Plan: add search by meaning (embeddings).
-- **Incomplete answer on Section 43A:** it left out "sensitive" and "negligent". Plan: add it to the evaluation questions.
-- **Missing text:** the DPDP Act penalty table and other schedules are not loaded properly yet.
+- **Real citation, wrong meaning:** the checker proves that a place exists, not that the AI understood it.
+- **Incomplete answers:** the breach reporting answer can leave out the first notice, which is due without delay. A broad question about penalties for not protecting personal data can leave out the DPDP Act penalty.
+- **Missing text:** the IT Act Second Schedule and the Intermediary Rules appendix are not loaded.
+- **Reloading the laws:** this means deleting `data/library.db`, which would also delete saved research threads once that feature is built.
