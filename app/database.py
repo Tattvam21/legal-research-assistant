@@ -60,6 +60,17 @@ CREATE TABLE IF NOT EXISTS answer_places (
     heading TEXT NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS pins (
+    id INTEGER PRIMARY KEY,
+    thread_id INTEGER NOT NULL REFERENCES threads(id),
+    short_name TEXT NOT NULL,
+    number TEXT NOT NULL,
+    name TEXT NOT NULL,
+    place TEXT NOT NULL,
+    heading TEXT NOT NULL,
+    UNIQUE (thread_id, short_name, number, place)
+);
+
 CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
     number, heading, text, tokenize = 'porter'
 );

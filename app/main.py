@@ -1,3 +1,5 @@
+from datetime import date
+
 import httpx
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
@@ -7,7 +9,17 @@ from fastapi.templating import Jinja2Templates
 from app.answer import answer
 from app.database import connect, find_section, list_laws, remove_law
 from app.search import search
-from app.threads import create_thread, find_thread, list_answers, list_threads, save_answer
+from app.threads import (
+    add_pin,
+    create_thread,
+    find_thread,
+    list_answers,
+    list_pins,
+    list_threads,
+    remove_answer,
+    remove_pin,
+    save_answer,
+)
 from app.upload import MAX_BYTES, UploadError, add_law, missing_numbers
 
 app = FastAPI()
@@ -15,6 +27,13 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
 OLLAMA_ERROR = "Ollama did not answer. Open Ollama and try again."
+
+
+def remove_empty_lines(text):
+    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
+
+
+templates.env.filters["remove_empty_lines"] = remove_empty_lines
 
 
 @app.get("/")
@@ -61,6 +80,7 @@ def thread_page(request, conn, thread_id, question="", error=""):
     page = {
         "thread": thread,
         "answers": list_answers(conn, thread_id),
+        "pins": list_pins(conn, thread_id),
         "question": question,
         "error": error,
     }
@@ -90,6 +110,48 @@ def ask_in_thread(request: Request, thread_id: int, question: str = Form(...)):
     finally:
         conn.close()
     return RedirectResponse(f"/threads/{thread_id}", status_code=303)
+
+
+@app.post("/threads/{thread_id}/answers/{answer_id}/remove")
+def remove_saved_answer(thread_id: int, answer_id: int):
+    conn = connect()
+    remove_answer(conn, thread_id, answer_id)
+    conn.close()
+    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
+
+
+@app.post("/threads/{thread_id}/pins")
+def pin_place(thread_id: int, place_id: int = Form(...)):
+    conn = connect()
+    add_pin(conn, thread_id, place_id)
+    conn.close()
+    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
+
+
+@app.post("/threads/{thread_id}/pins/{pin_id}/remove")
+def unpin_place(thread_id: int, pin_id: int):
+    conn = connect()
+    remove_pin(conn, thread_id, pin_id)
+    conn.close()
+    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
+
+
+@app.get("/threads/{thread_id}/note")
+def show_note(request: Request, thread_id: int):
+    conn = connect()
+    thread = find_thread(conn, thread_id)
+    answers = list_answers(conn, thread_id)
+    pins = list_pins(conn, thread_id)
+    conn.close()
+    if thread is None:
+        raise HTTPException(status_code=404, detail="Thread not found")
+    page = {
+        "thread": thread,
+        "answers": answers[::-1],
+        "pins": pins,
+        "today": date.today().strftime("%d %B %Y"),
+    }
+    return templates.TemplateResponse(request, "note.html", page)
 
 
 @app.get("/library")

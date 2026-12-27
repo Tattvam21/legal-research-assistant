@@ -14,6 +14,14 @@
         {{ place.short_name }}, {{ place.name }}{{ place.place }}: {{ place.heading }} <span class="status">(no longer
             in the library)</span>
         {% endif %}
+        {% if thread and place.pin_id %}
+        <small>Pinned</small>
+        {% elif thread and place.document_id %}
+        <form class="small" method="post" action="/threads/{{ thread.id }}/pins">
+            <input type="hidden" name="place_id" value="{{ place.id }}">
+            <button type="submit">Pin</button>
+        </form>
+        {% endif %}
     </li>
     {% endfor %}
 </ul>

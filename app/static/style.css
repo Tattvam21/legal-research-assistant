@@ -73,3 +73,31 @@ article {
     margin-top: 32px;
     border-top: 1px solid #cbd2d9;
 }
+
+.small {
+    display: inline;
+}
+
+.small button {
+    padding: 2px 10px;
+    font-size: 13px;
+}
+
+@media print {
+
+    nav,
+    .screen-only {
+        display: none;
+    }
+
+    body {
+        max-width: none;
+        padding: 0;
+        color: black;
+    }
+
+    h2,
+    h3 {
+        break-after: avoid;
+    }
+}

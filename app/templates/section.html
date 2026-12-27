@@ -5,5 +5,5 @@
 {% block content %}
 <h1>{{ section.short_name }}, {{ section.name }}: {{ section.heading }}</h1>
 <p class="status">Status: {{ section.status }}</p>
-<div class="text">{{ section.text }}</div>
+<div class="text">{{ section.text | remove_empty_lines }}</div>
 {% endblock %}

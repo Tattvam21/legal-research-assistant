@@ -4,6 +4,7 @@
 
 {% block content %}
 <h1>{{ thread.title }}</h1>
+<p><a href="/threads/{{ thread.id }}/note">Open the printable note</a></p>
 
 <form method="post" action="/threads/{{ thread.id }}">
     <label for="question">Your question</label>
@@ -15,6 +16,26 @@
 <p class="status" role="alert">{{ error }} Nothing was saved.</p>
 {% endif %}
 
+<h2>Pinned sections</h2>
+<ul>
+    {% for pin in pins %}
+    <li>
+        {% if pin.document_id %}
+        <a href="/sections/{{ pin.document_id }}/{{ pin.number }}">{{ pin.short_name }}, {{ pin.name }}{{ pin.place
+            }}</a>: {{ pin.heading }}
+        {% else %}
+        {{ pin.short_name }}, {{ pin.name }}{{ pin.place }}: {{ pin.heading }} <span class="status">(no longer in the
+            library)</span>
+        {% endif %}
+        <form class="small" method="post" action="/threads/{{ thread.id }}/pins/{{ pin.id }}/remove">
+            <button type="submit">Unpin</button>
+        </form>
+    </li>
+    {% else %}
+    <li>Nothing pinned yet. Use the Pin button beside a section below.</li>
+    {% endfor %}
+</ul>
+
 {% for item in answers %}
 <article>
     <h2>{{ item.answer.question }}</h2>
@@ -22,6 +43,9 @@
     {% with text = item.answer.text, places = item.places %}
     {% include "answer.html" %}
     {% endwith %}
+    <form class="small" method="post" action="/threads/{{ thread.id }}/answers/{{ item.answer.id }}/remove">
+        <button type="submit">Remove this answer</button>
+    </form>
 </article>
 {% else %}
 <p>No questions saved yet.</p>
