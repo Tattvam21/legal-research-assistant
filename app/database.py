@@ -50,6 +50,16 @@ CREATE TABLE IF NOT EXISTS answers (
     created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE IF NOT EXISTS answer_places (
+    id INTEGER PRIMARY KEY,
+    answer_id INTEGER NOT NULL REFERENCES answers(id),
+    short_name TEXT NOT NULL,
+    number TEXT NOT NULL,
+    name TEXT NOT NULL,
+    place TEXT NOT NULL,
+    heading TEXT NOT NULL
+);
+
 CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
     number, heading, text, tokenize = 'porter'
 );

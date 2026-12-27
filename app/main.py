@@ -1,3 +1,4 @@
+import httpx
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
@@ -6,11 +7,14 @@ from fastapi.templating import Jinja2Templates
 from app.answer import answer
 from app.database import connect, find_section, list_laws, remove_law
 from app.search import search
+from app.threads import create_thread, find_thread, list_answers, list_threads, save_answer
 from app.upload import MAX_BYTES, UploadError, add_law, missing_numbers
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
+
+OLLAMA_ERROR = "Ollama did not answer. Open Ollama and try again."
 
 
 @app.get("/")
@@ -20,14 +24,72 @@ def home(request: Request):
 
 @app.post("/")
 def ask(request: Request, question: str = Form(...)):
+    page = {"question": question}
     conn = connect()
-    text, sections = answer(conn, question)
+    try:
+        page["text"], page["places"] = answer(conn, question)
+    except httpx.HTTPError:
+        page["error"] = OLLAMA_ERROR
+    finally:
+        conn.close()
+    return templates.TemplateResponse(request, "home.html", page)
+
+
+@app.get("/threads")
+def show_threads(request: Request):
+    conn = connect()
+    threads = list_threads(conn)
     conn.close()
-    return templates.TemplateResponse(
-        request,
-        "home.html",
-        {"question": question, "answer": text, "sections": sections},
-    )
+    return templates.TemplateResponse(request, "threads.html", {"threads": threads})
+
+
+@app.post("/threads")
+def start_thread(title: str = Form(...)):
+    title = title.strip()[:200]
+    if not title:
+        return RedirectResponse("/threads", status_code=303)
+    conn = connect()
+    thread_id = create_thread(conn, title)
+    conn.close()
+    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
+
+
+def thread_page(request, conn, thread_id, question="", error=""):
+    thread = find_thread(conn, thread_id)
+    if thread is None:
+        raise HTTPException(status_code=404, detail="Thread not found")
+    page = {
+        "thread": thread,
+        "answers": list_answers(conn, thread_id),
+        "question": question,
+        "error": error,
+    }
+    return templates.TemplateResponse(request, "thread.html", page)
+
+
+@app.get("/threads/{thread_id}")
+def show_thread(request: Request, thread_id: int):
+    conn = connect()
+    try:
+        return thread_page(request, conn, thread_id)
+    finally:
+        conn.close()
+
+
+@app.post("/threads/{thread_id}")
+def ask_in_thread(request: Request, thread_id: int, question: str = Form(...)):
+    question = question.strip()
+    conn = connect()
+    try:
+        if find_thread(conn, thread_id) is None or not question:
+            return thread_page(request, conn, thread_id)
+        text, chunks = answer(conn, question)
+        save_answer(conn, thread_id, question, text, chunks)
+    except httpx.HTTPError:
+        return thread_page(request, conn, thread_id, question, OLLAMA_ERROR)
+    finally:
+        conn.close()
+    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
 
 
 @app.get("/library")

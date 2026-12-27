@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Research threads{% endblock %}
+
+{% block content %}
+<h1>Research threads</h1>
+<p>Keep one thread for each matter. Its questions and answers are saved.</p>
+
+<form method="post" action="/threads">
+    <label for="title">Name of the matter</label>
+    <input id="title" name="title" maxlength="200" required>
+    <button type="submit">Start thread</button>
+</form>
+
+<ul>
+    {% for thread in threads %}
+    <li><a href="/threads/{{ thread.id }}">{{ thread.title }}</a>: {{ thread.total }} saved, started {{ thread.created
+        }}</li>
+    {% else %}
+    <li>No threads yet.</li>
+    {% endfor %}
+</ul>
+{% endblock %}

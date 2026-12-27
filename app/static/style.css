@@ -68,3 +68,8 @@ li {
     font-size: 14px;
     color: #a63d00;
 }
+
+article {
+    margin-top: 32px;
+    border-top: 1px solid #cbd2d9;
+}

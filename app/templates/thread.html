@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}{{ thread.title }}{% endblock %}
+
+{% block content %}
+<h1>{{ thread.title }}</h1>
+
+<form method="post" action="/threads/{{ thread.id }}">
+    <label for="question">Your question</label>
+    <input id="question" name="question" value="{{ question }}" required>
+    <button type="submit">Ask and save</button>
+</form>
+
+{% if error %}
+<p class="status" role="alert">{{ error }} Nothing was saved.</p>
+{% endif %}
+
+{% for item in answers %}
+<article>
+    <h2>{{ item.answer.question }}</h2>
+    <p><small>Asked {{ item.answer.created }}</small></p>
+    {% with text = item.answer.text, places = item.places %}
+    {% include "answer.html" %}
+    {% endwith %}
+</article>
+{% else %}
+<p>No questions saved yet.</p>
+{% endfor %}
+{% endblock %}

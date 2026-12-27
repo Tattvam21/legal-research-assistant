@@ -2,6 +2,7 @@
 
 {% block content %}
 <h1>Legal Research Assistant</h1>
+<p>A question asked here is not saved. To keep your answers, use a <a href="/threads">research thread</a>.</p>
 
 <form method="post" action="/">
     <label for="question">Your question</label>
@@ -9,23 +10,10 @@
     <button type="submit">Ask</button>
 </form>
 
-{% if sections is defined %}
-{% if answer %}
-<h2>Answer</h2>
-<p class="text">{{ answer }}</p>
-<h2>Sections searched</h2>
-{% else %}
-<h2>No answer found</h2>
-<p>The law in this library does not answer this question. These are the closest sections:</p>
-{% endif %}
-
-<ul>
-    {% for section in sections %}
-    <li>
-        <a href="/sections/{{ section.document_id }}/{{ section.number }}">{{ section.short_name }}, {{ section.name
-            }}{{ section.place }}</a>: {{ section.heading }}
-    </li>
-    {% endfor %}
-</ul>
+{% if error %}
+<p class="status" role="alert">{{ error }}</p>
+{% elif places is defined %}
+<h2>{% if text %}Answer{% else %}No answer found{% endif %}</h2>
+{% include "answer.html" %}
 {% endif %}
 {% endblock %}
