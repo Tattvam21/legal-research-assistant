@@ -6,6 +6,8 @@ It is meant for law-firm associates. The AI model runs on your own computer, so 
 
 This is work in progress on a five-day project. It is a research aid and does not give legal advice.
 
+Go to: [What you need](#what-you-need) | [Set it up](#set-it-up) | [Questions to try](#questions-to-try) | [Using the app](#using-the-app) | [If something goes wrong](#if-something-goes-wrong) | [Remove it](#remove-it)
+
 ## What works now
 
 - Four laws are loaded from official PDFs and split into 224 sections, rules and schedules.
@@ -29,11 +31,14 @@ This is work in progress on a five-day project. It is a research aid and does no
 - [Python](https://www.python.org/downloads/) 3.11 or newer
 - [Ollama](https://ollama.com/download), which runs the AI models
 - About 7 GB of free disk space, mostly for the models
+- About 8 GB of free memory while the app is answering
 - An internet connection for the setup. After that, the app works without one
 
 I tested the setup on an Apple M4 Mac with 32 GB of memory, using Python 3.11 and 3.14. I have not tested it on Windows or Linux.
 
 ## Set it up
+
+The model downloads in step 2 take the most time: about 9 minutes at 100 Mbps, or 17 minutes at 50 Mbps. The other steps take a few minutes.
 
 1. Unzip the file. Open a terminal and go to the unzipped folder, the one that contains this README. If it is in your Downloads folder:
 
@@ -47,6 +52,8 @@ I tested the setup on an Apple M4 Mac with 32 GB of memory, using Python 3.11 an
    python3 --version
    ```
 
+   If it is older, install a newer one from the link above and open a new terminal.
+
 2. Install Ollama and open it. Then download the model that writes the answers (5.2 GB):
 
    ```bash
@@ -57,6 +64,12 @@ I tested the setup on an Apple M4 Mac with 32 GB of memory, using Python 3.11 an
 
    ```bash
    ollama pull bge-m3
+   ```
+
+   Check that both names are in the list:
+
+   ```bash
+   ollama list
    ```
 
 3. Create a virtual environment, which keeps this app's packages separate from the rest of your computer:
@@ -127,6 +140,8 @@ Most answers took up to about 30 seconds on the test computer, and one took abou
 3. Click **Pin** beside a section that matters.
 4. Click **Open the printable note**, then **Print**. The note has your questions and answers, followed by the full text of the pinned places. To get a PDF, choose "Save as PDF" in the print window.
 
+You can take back a pin with **Unpin** and delete a saved answer with **Remove this answer**.
+
 A question asked on the first page is not saved. The model doesn't remember earlier questions, so write each one in full.
 
 ### Browse and search the laws
@@ -167,10 +182,12 @@ Search finds the expected section for 39 of the 40. This measures search only. T
 ## Known limits
 
 - The citation check proves that the cited place exists. It can't prove that the model understood it, so read the linked section before relying on an answer.
-- An answer can be incomplete. For example, the breach reporting answer can give the 72-hour report but leave out the first notice, which is due without delay.
+- An answer can be incomplete, for example by leaving out a condition or an exception.
 - The IT Act Second Schedule (electronic signature methods) and the Intermediary Rules appendix (code of ethics) are not loaded yet.
 - Laws come in many layouts, so a law you add may not split perfectly. If its headings are in the margin, the app uses the first words of the section as the heading.
 - Some section texts still contain page numbers or footnotes from the PDF.
+- There is no login yet. With the commands above, the app opens only on your own computer.
+- Research threads can't be renamed or deleted yet.
 - The "in force" labels are typed in by hand from the official notifications. Most of the DPDP Act starts in May 2027, and the labels will need updating then.
 
 ## Planned next
