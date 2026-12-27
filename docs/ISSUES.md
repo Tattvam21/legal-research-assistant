@@ -86,9 +86,34 @@ Each entry says what went wrong, why, and what fixed it.
 - **Problem:** the AI cited "First Schedule, item 4", and "item 4" was never checked.
 - **Fix:** the whole citation must now match the expected format. If it does not, the app asks the AI once more, then refuses.
 
+## Library, uploads and threads (Day 3)
+
+### 17. Reloading the laws would have deleted saved research
+- **Problem:** loading twice gave "UNIQUE constraint failed", so the only way to reload was to delete the whole database.
+- **Fix:** `save_law` replaces one law at a time and keeps its id. Nothing is saved until the end, so a failed load leaves the old law as it was.
+- **Check:** after a reload, the counts were the same and the saved thread was still there.
+
+### 18. A list of books was accepted as a law
+- **Problem:** the wrong PDF was uploaded by mistake, and the app added its numbered book list as four "rules".
+- **Cause:** the upload only looked for lines numbered 1, 2, 3.
+- **Fix:** a file must use "shall" or "must" at least twice. A law that was added can also be removed from the library page.
+
+### 19. The first new law had untidy headings
+- **Problem:** all 31 sections of the RTI Act were found, but headings ran into the text and stray marks such as `@` and `%` appeared.
+- **Cause:** this PDF uses a short hyphen after headings, prints each heading twice and contains codes from the system that made it.
+- **Fix:** general rules in `upload.py` for both kinds of dash, repeated headings, lines with no letters or numbers, and chapter titles.
+- **Check:** 31 clean sections, and the question about the 30-day limit is answered from Section 7(1).
+
+### 20. The same question was saved twice
+- **Problem:** two copies of one answer were saved 2 seconds apart.
+- **Cause:** a double click. The page gave no sign that it was working.
+- **Fix:** `app.js` turns the button off after the first click and shows "Please wait...". A saved answer can also be removed.
+
 ## Still open
 
 - **Real citation, wrong meaning:** the checker proves that a place exists, not that the AI understood it.
 - **Incomplete answers:** the breach reporting answer can leave out the first notice, which is due without delay. A broad question about penalties for not protecting personal data can leave out the DPDP Act penalty.
 - **Missing text:** the IT Act Second Schedule and the Intermediary Rules appendix are not loaded.
-- **Reloading the laws:** this means deleting `data/library.db`, which would also delete saved research threads once that feature is built.
+- **Search misses one test question:** the question about the longest time to respond to a data protection grievance needs DPDP Rules, Rule 14. Search ranks it 13th, and only the top 10 are used.
+- **Answers are not measured yet:** 39 of 40 is a search result. The accuracy of the written answers has not been tested.
+- **Uploaded laws:** schedules are not added, and an unusual layout may not split perfectly.

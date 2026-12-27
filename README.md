@@ -13,6 +13,9 @@ This is work in progress on a five-day project. It is a research aid and does no
 - Before showing an answer, the code checks that every place it cites, such as Rule 3(1)(d), is in the text the search found. If the check fails, it asks the model once more, then refuses to answer.
 - Answers warn you when a cited section has been removed or is not fully in force.
 - Each result links to the full text of the section.
+- The library page lists every section of each law and has its own search.
+- You can add another Act or set of rules as a PDF or HTML file.
+- Research threads keep the questions and answers for each matter. You can pin sections and print a research note.
 
 | Law | Sections or rules | Schedules |
 |---|---|---|
@@ -115,39 +118,79 @@ python -m uvicorn app.main:app
 
 Most answers took up to about 30 seconds on the test computer, and one took about a minute.
 
+## Using the app
+
+### Keep research for a matter
+
+1. Open **Research threads**, type a name for the matter and click **Start thread**.
+2. Ask questions inside the thread. Each answer is saved, and so is each refusal.
+3. Click **Pin** beside a section that matters.
+4. Click **Open the printable note**, then **Print**. The note has your questions and answers, followed by the full text of the pinned places. To get a PDF, choose "Save as PDF" in the print window.
+
+A question asked on the first page is not saved. The model doesn't remember earlier questions, so write each one in full.
+
+### Browse and search the laws
+
+Open **Library** and click a law to see its sections. The search box finds the ten closest places. It always shows ten, even when none of them fits well.
+
+### Add a law
+
+1. Open **Add a law**.
+2. Type the full name and a short name. The short name appears in citations, for example `RTI Act`.
+3. Choose whether its parts are called sections or rules, choose the file and click **Add this law**.
+4. Compare the list on the next page with your file. The page also names any missing numbers.
+
+The file must be in English and no larger than 20 MB. Schedules are not added. A scanned PDF can't be read, and the app tells you so. Answers that cite a law you added carry a warning, because the app can't know whether that law has changed since.
+
+To delete a law you added, open it in the library and click **Remove this law**. The four laws that come with the app can't be removed this way.
+
 ## How it works
 
 1. `app/load_laws.py` reads the PDFs, splits them into sections and smaller pieces, and saves them in a SQLite database. The `bge-m3` model turns each piece into numbers that represent its meaning.
 2. When you ask a question, `app/search.py` runs a keyword search and a search by meaning, then takes results from each in turn until it has ten pieces.
 3. `app/answer.py` sends those pieces and the question to the model, checks the citations in the reply and adds any warnings.
-4. `app/main.py` shows the result in the browser.
+4. `app/main.py` shows the result in the browser. `app/threads.py` saves threads, answers and pins.
+5. `app/upload.py` reads a law you add, splits it into sections and refuses files it can't use.
 
 [docs/ISSUES.md](docs/ISSUES.md) describes the problems I ran into and how I fixed them.
+
+## Test questions
+
+[evaluation/questions.csv](evaluation/questions.csv) has 40 questions with the section that should be cited, and 10 questions the app should refuse. To check that search finds the right section, run this with Ollama open:
+
+```bash
+python -m app.questions
+```
+
+Search finds the expected section for 39 of the 40. This measures search only. The accuracy of the written answers has not been measured yet.
 
 ## Known limits
 
 - The citation check proves that the cited place exists. It can't prove that the model understood it, so read the linked section before relying on an answer.
 - An answer can be incomplete. For example, the breach reporting answer can give the 72-hour report but leave out the first notice, which is due without delay.
 - The IT Act Second Schedule (electronic signature methods) and the Intermediary Rules appendix (code of ethics) are not loaded yet.
+- Laws come in many layouts, so a law you add may not split perfectly. If its headings are in the margin, the app uses the first words of the section as the heading.
+- Some section texts still contain page numbers or footnotes from the PDF.
 - The "in force" labels are typed in by hand from the official notifications. Most of the DPDP Act starts in May 2027, and the labels will need updating then.
 
 ## Planned next
 
-- Saved research threads for each client matter, with a printable note
-- A 40-question accuracy test, automatic tests, login and a one-command install
+- A page that runs the test questions and shows the accuracy of the answers
+- Automatic tests, login, a settings file, a usage log and a one-command install
 
 ## If something goes wrong
 
 | Problem | What to do |
 |---|---|
-| The page says "Internal Server Error" after you ask a question | Check that Ollama is open and that `ollama list` shows `qwen3:8b` and `bge-m3` |
+| The page says "Ollama did not answer" | Check that Ollama is open and that `ollama list` shows `qwen3:8b` and `bge-m3` |
 | A connection error or "404 Not Found" when loading the laws | Check that Ollama is open and that `ollama list` shows `bge-m3`, then run step 5 again |
 | "No answer found" with no sections listed | The laws are not loaded. Run step 5 |
-| "UNIQUE constraint failed" when loading the laws | They are already loaded. To reload them, delete `data/library.db` and run step 5 again |
+| You want to load the four laws again | Run step 5 again. Your threads, answers and pins are kept |
+| "This file has almost no English text to read" when adding a law | The PDF is probably a scan. Find a version whose text you can select with the mouse |
 | "Address already in use" | Another program is using port 8000. Add `--port 8001` to the command in step 6 and open <http://127.0.0.1:8001> |
 | "No module named ..." | Go to the project folder, turn on the virtual environment (step 3), then repeat step 4 |
 | `ollama` or `python3` is "not found" | Install it from the links under "What you need", then open a new terminal |
 
 ## Remove it
 
-Delete the project folder. To delete the models as well, run `ollama rm qwen3:8b bge-m3`.
+Delete the project folder. This also deletes your saved threads, which are in `data/library.db`. To delete the models as well, run `ollama rm qwen3:8b bge-m3`.
