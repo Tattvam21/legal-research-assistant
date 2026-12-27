@@ -138,6 +138,18 @@ def save_law(conn, title, short_name, unit, source_url, sections):
     conn.commit()
 
 
+def remove_law(conn, document_id):
+    cursor = conn.execute(
+        "SELECT id FROM documents WHERE id = ? AND source_url = ''", (document_id,)
+    )
+    if cursor.fetchone() is None:
+        return False
+    delete_sections(conn, document_id)
+    conn.execute("DELETE FROM documents WHERE id = ?", (document_id,))
+    conn.commit()
+    return True
+
+
 def find_section(conn, document_id, number):
     cursor = conn.execute(
         """

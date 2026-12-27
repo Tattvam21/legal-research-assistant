@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}Add a law{% endblock %}
+
+{% block content %}
+<h1>Add a law</h1>
+
+{% if sections %}
+<h2>{{ title }} is in the library</h2>
+<p>{{ sections | length }} numbered parts were found. Compare this list with your file.</p>
+{% if missing %}
+<p class="status">Numbers not found: {{ missing | join(", ") }}. The law may skip them, or their text may be inside the
+    part before.</p>
+{% endif %}
+<ul>
+    {% for section in sections %}
+    <li>{{ unit }} {{ section.number }}: {{ section.heading }}</li>
+    {% endfor %}
+</ul>
+<p><a href="/library">Open the library</a></p>
+{% else %}
+<p>Add an Act or a set of rules in English, as a PDF or HTML file up to 20 MB. Schedules are not added.</p>
+
+{% if error %}
+<p class="status" role="alert">{{ error }} Nothing was saved.</p>
+{% endif %}
+
+<form method="post" action="/upload" enctype="multipart/form-data">
+    <label for="title">Full name of the law</label>
+    <input id="title" name="title" value="{{ title }}" maxlength="200" required>
+    <label for="short_name">Short name, used in citations</label>
+    <input id="short_name" name="short_name" value="{{ short_name }}" maxlength="40" required>
+    <label for="unit">Its parts are called</label>
+    <select id="unit" name="unit">
+        <option {% if unit !="Rule" %}selected{% endif %}>Section</option>
+        <option {% if unit=="Rule" %}selected{% endif %}>Rule</option>
+    </select>
+    <label for="file">File</label>
+    <input id="file" name="file" type="file" accept=".pdf,.html,.htm" required>
+    <button type="submit">Add this law</button>
+</form>
+{% endif %}
+{% endblock %}

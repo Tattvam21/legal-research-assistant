@@ -4,6 +4,8 @@ from app.database import connect
 from app.llm import ask_llm
 from app.search import search
 
+MAX_LAW_TEXT = 40000
+
 RULES = """You are a legal research assistant.
 Answer the question in full sentences, using ONLY the law below.
 End every sentence with the exact place it comes from, like this: [IT Act, Section 12(1)], [DPDP Rules, Rule 3] or [DPDP Act, Schedule].
@@ -35,6 +37,17 @@ def build_prompt(question, chunks):
         )
     parts.append(f"Question: {question}")
     return "\n\n".join(parts)
+
+
+def fit_prompt(chunks):
+    kept = []
+    total = 0
+    for chunk in chunks:
+        total += len(chunk["text"])
+        if total > MAX_LAW_TEXT:
+            break
+        kept.append(chunk)
+    return kept
 
 
 def place_exists(place, chunk):
@@ -103,7 +116,7 @@ def write_answer(question, chunks):
 
 
 def answer(conn, question):
-    chunks = search(conn, question)
+    chunks = fit_prompt(search(conn, question))
     if not chunks:
         return None, chunks
     draft = write_answer(question, chunks)
