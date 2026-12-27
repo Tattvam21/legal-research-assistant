@@ -88,12 +88,40 @@ def save_chunks(conn, section_id, section):
         )
 
 
-def save_law(conn, title, short_name, unit, source_url, sections):
-    cursor = conn.execute(
-        "INSERT INTO documents (title, short_name, unit, source_url) VALUES (?, ?, ?, ?)",
+def save_document(conn, title, short_name, unit, source_url):
+    conn.execute(
+        """
+        INSERT INTO documents (title, short_name, unit, source_url) VALUES (?, ?, ?, ?)
+        ON CONFLICT (short_name) DO UPDATE SET
+            title = excluded.title, unit = excluded.unit, source_url = excluded.source_url
+        """,
         (title, short_name, unit, source_url),
     )
-    document_id = cursor.lastrowid
+    cursor = conn.execute("SELECT id FROM documents WHERE short_name = ?", (short_name,))
+    return cursor.fetchone()["id"]
+
+
+def delete_sections(conn, document_id):
+    conn.execute(
+        """
+        DELETE FROM chunks_fts WHERE rowid IN (
+            SELECT chunks.id FROM chunks
+            JOIN sections ON sections.id = chunks.section_id
+            WHERE sections.document_id = ?
+        )
+        """,
+        (document_id,),
+    )
+    conn.execute(
+        "DELETE FROM chunks WHERE section_id IN (SELECT id FROM sections WHERE document_id = ?)",
+        (document_id,),
+    )
+    conn.execute("DELETE FROM sections WHERE document_id = ?", (document_id,))
+
+
+def save_law(conn, title, short_name, unit, source_url, sections):
+    document_id = save_document(conn, title, short_name, unit, source_url)
+    delete_sections(conn, document_id)
     for section in sections:
         cursor = conn.execute(
             "INSERT INTO sections (document_id, number, name, heading, text, status) VALUES (?, ?, ?, ?, ?, ?)",
@@ -122,6 +150,17 @@ def find_section(conn, document_id, number):
         (document_id, number),
     )
     return cursor.fetchone()
+
+
+def list_laws(conn):
+    laws = []
+    for document in conn.execute("SELECT id, title, short_name, source_url FROM documents ORDER BY id"):
+        cursor = conn.execute(
+            "SELECT number, name, heading, status FROM sections WHERE document_id = ? ORDER BY id",
+            (document["id"],),
+        )
+        laws.append({"document": document, "sections": cursor.fetchall()})
+    return laws
 
 
 if __name__ == "__main__":

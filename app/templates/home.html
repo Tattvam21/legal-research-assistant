@@ -1,39 +1,31 @@
-<!DOCTYPE html>
-<html lang="en">
+{% extends "base.html" %}
 
-<head>
-    <meta charset="utf-8">
-    <title>Legal Research Assistant</title>
-</head>
+{% block content %}
+<h1>Legal Research Assistant</h1>
 
-<body>
-    <h1>Legal Research Assistant</h1>
+<form method="post" action="/">
+    <label for="question">Your question</label>
+    <input id="question" name="question" value="{{ question }}" required>
+    <button type="submit">Ask</button>
+</form>
 
-    <form method="post" action="/">
-        <label for="question">Your question</label>
-        <input id="question" name="question" size="70" value="{{ question }}" required>
-        <button type="submit">Ask</button>
-    </form>
+{% if sections is defined %}
+{% if answer %}
+<h2>Answer</h2>
+<p class="text">{{ answer }}</p>
+<h2>Sections searched</h2>
+{% else %}
+<h2>No answer found</h2>
+<p>The law in this library does not answer this question. These are the closest sections:</p>
+{% endif %}
 
-    {% if sections is defined %}
-    {% if answer %}
-    <h2>Answer</h2>
-    <p style="white-space: pre-wrap">{{ answer }}</p>
-    <h2>Sections searched</h2>
-    {% else %}
-    <h2>No answer found</h2>
-    <p>The law in this library does not answer this question. These are the closest sections:</p>
-    {% endif %}
-
-    <ul>
-        {% for section in sections %}
-        <li>
-            <a href="/sections/{{ section.document_id }}/{{ section.number }}">{{ section.short_name }}, {{ section.name
-                }}{{ section.place }}</a>: {{ section.heading }}
-        </li>
-        {% endfor %}
-    </ul>
-    {% endif %}
-</body>
-
-</html>
+<ul>
+    {% for section in sections %}
+    <li>
+        <a href="/sections/{{ section.document_id }}/{{ section.number }}">{{ section.short_name }}, {{ section.name
+            }}{{ section.place }}</a>: {{ section.heading }}
+    </li>
+    {% endfor %}
+</ul>
+{% endif %}
+{% endblock %}

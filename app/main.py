@@ -1,10 +1,13 @@
 from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.answer import answer
-from app.database import connect, find_section
+from app.database import connect, find_section, list_laws
+from app.search import search
 
 app = FastAPI()
+app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
 
@@ -22,6 +25,20 @@ def ask(request: Request, question: str = Form(...)):
         request,
         "home.html",
         {"question": question, "answer": text, "sections": sections},
+    )
+
+
+@app.get("/library")
+def library(request: Request, words: str = ""):
+    words = words.strip()
+    conn = connect()
+    laws = list_laws(conn)
+    results = search(conn, words) if words else []
+    conn.close()
+    return templates.TemplateResponse(
+        request,
+        "library.html",
+        {"laws": laws, "words": words, "results": results},
     )
 
 

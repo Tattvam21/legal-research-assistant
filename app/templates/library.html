@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Library{% endblock %}
+
+{% block content %}
+<h1>Library</h1>
+
+<form method="get" action="/library">
+    <label for="words">Search the laws</label>
+    <input id="words" name="words" value="{{ words }}">
+    <button type="submit">Search</button>
+</form>
+
+{% if words %}
+<h2>Closest places for "{{ words }}"</h2>
+<ul>
+    {% for result in results %}
+    <li>
+        <a href="/sections/{{ result.document_id }}/{{ result.number }}">{{ result.short_name }}, {{ result.name }}{{
+            result.place }}</a>: {{ result.heading }}
+        {% if result.status != "in force" %}<span class="status">({{ result.status }})</span>{% endif %}
+        <br>{{ result.text | truncate(200) }}
+    </li>
+    {% endfor %}
+</ul>
+<p><a href="/library">Show all laws</a></p>
+{% else %}
+{% for law in laws %}
+<details>
+    <summary>{{ law.document.title }} ({{ law.sections | length }})</summary>
+    <p><a href="{{ law.document.source_url }}">Official source</a></p>
+    <ul>
+        {% for section in law.sections %}
+        <li>
+            <a href="/sections/{{ law.document.id }}/{{ section.number }}">{{ section.name }}</a>: {{ section.heading }}
+            {% if section.status != "in force" %}<span class="status">({{ section.status }})</span>{% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</details>
+{% else %}
+<p>No laws are loaded yet. Follow step 5 of the README.</p>
+{% endfor %}
+{% endif %}
+{% endblock %}
