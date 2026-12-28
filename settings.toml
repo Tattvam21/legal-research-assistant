@@ -1,0 +1,13 @@
+# Restart the app after changing this file.
+
+[model]
+# Where Ollama runs.
+url = "http://localhost:11434"
+
+# The model that writes the answers. Download it first with "ollama pull".
+# "qwen3:4b-instruct" is a 2.5 GB download. "qwen3:8b" is 5.2 GB and slower.
+chat_model = "qwen3:4b-instruct"
+
+# The model used for search by meaning.
+# After changing it, load the laws again with "python -m app.load_laws".
+embed_model = "bge-m3"

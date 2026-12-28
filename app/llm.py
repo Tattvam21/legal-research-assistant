@@ -1,8 +1,11 @@
 import httpx
 
-OLLAMA_URL = "http://localhost:11434"
-CHAT_MODEL = "qwen3:8b"
-EMBED_MODEL = "bge-m3"
+from app.settings import load_settings
+
+MODEL = load_settings()["model"]
+OLLAMA_URL = MODEL["url"]
+CHAT_MODEL = MODEL["chat_model"]
+EMBED_MODEL = MODEL["embed_model"]
 
 
 def ask_llm(prompt):
