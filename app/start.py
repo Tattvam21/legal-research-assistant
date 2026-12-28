@@ -55,7 +55,7 @@ def load_missing_laws():
     conn = connect()
     loaded = conn.execute("SELECT COUNT(*) FROM documents WHERE source_url != ''").fetchone()[0]
     if loaded < OFFICIAL_LAWS:
-        print("Loading the four laws. This takes about a minute.")
+        print("Loading the four laws. This can take several minutes.")
         load_all_laws(conn)
     conn.close()
 

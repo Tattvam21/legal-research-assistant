@@ -2,9 +2,9 @@
 
 [model]
 # Where Ollama runs. With Docker, change OLLAMA_URL in compose.yaml instead.
-url = "http://localhost:11434"
+url = "http://127.0.0.1:11434"
 
-# The model that writes the answers. Download it first with "ollama pull".
+# The model that writes the answers. The app downloads it at the next start if it is missing.
 # "qwen3:4b-instruct" is a 2.5 GB download. "qwen3:8b" is 5.2 GB and slower.
 chat_model = "qwen3:4b-instruct"
 

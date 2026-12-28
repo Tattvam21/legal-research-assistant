@@ -109,11 +109,41 @@ Each entry says what went wrong, why, and what fixed it.
 - **Cause:** a double click. The page gave no sign that it was working.
 - **Fix:** `app.js` turns the button off after the first click and shows "Please wait...". A saved answer can also be removed.
 
+## Evaluation, login and install (Day 4)
+
+### 21. The first full test showed five wrong citations
+- **Problem:** with `qwen3:8b`, 35 of 40 answers cited the expected section. For example, a question about using someone else's password cited Section 66B instead of 66C.
+- **Fix:** we ran the same questions on the smaller `qwen3:4b-instruct`. It got 37 of 40, was about twice as fast and is half the download, so it is now the default.
+- **Check:** a second run gave the same score. Both models refused all 10 questions they should refuse.
+
+### 22. A correct answer about Section 66A was refused
+- **Problem:** the smaller model answered correctly, but the app showed "No answer found".
+- **Cause:** the law says "s. 2" and the model wrote "section 2". The checker did not know that these are the same, so it treated the number as invented.
+- **Fix:** the `MENTION` pattern in `answer.py` now also reads "s.".
+- **Check:** the question is answered, and invented numbers are still blocked. An automatic test covers this.
+
+### 23. Library search crashed when Ollama was closed
+- **Cause:** only the question pages handled this error.
+- **Fix:** the library page now shows a message that says what to check.
+
+### 24. The app in Docker could not reach Ollama at "localhost"
+- **Cause:** inside a container, `localhost` is the container itself.
+- **Fix:** `compose.yaml` passes the address `host.docker.internal`, which is the computer that runs Docker.
+
+### 25. Port 8000 was already used by another project
+- **Fix:** the port can be changed with `APP_PORT`. The README shows how on Windows and Mac.
+
+### 26. The time limit was too short for a computer without a graphics card
+- **Problem:** without its graphics chip, the test computer needed up to 55 seconds for one answer. A slower laptop could pass the old limit of 180 seconds.
+- **Fix:** the limit is now 600 seconds.
+
 ## Still open
 
 - **Real citation, wrong meaning:** the checker proves that a place exists, not that the AI understood it.
 - **Incomplete answers:** the breach reporting answer can leave out the first notice, which is due without delay. A broad question about penalties for not protecting personal data can leave out the DPDP Act penalty.
 - **Missing text:** the IT Act Second Schedule and the Intermediary Rules appendix are not loaded.
 - **Search misses one test question:** the question about the longest time to respond to a data protection grievance needs DPDP Rules, Rule 14. Search ranks it 13th, and only the top 10 are used.
-- **Answers are not measured yet:** 39 of 40 is a search result. The accuracy of the written answers has not been tested.
+- **Three test questions are wrong:** the time to appeal a Board order and sending a complaint to mediation are refused. The grievance question is answered from the wrong law.
+- **The score checks the section, not the wording:** answers still have to be read by hand.
+- **Not tested on Windows or Linux:** the app was only tested on an Apple M4 Mac.
 - **Uploaded laws:** schedules are not added, and an unusual layout may not split perfectly.

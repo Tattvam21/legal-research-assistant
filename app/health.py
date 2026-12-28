@@ -36,7 +36,7 @@ def check_library(conn):
     if sections:
         detail = f"{laws} laws with {sections} sections, rules and schedules are loaded."
     else:
-        detail = "No laws are loaded. Run this in a terminal: python -m app.load_laws"
+        detail = "No laws are loaded. Stop the app and start it again to load them."
     return {"name": "Library", "ok": sections > 0, "detail": detail}
 
 

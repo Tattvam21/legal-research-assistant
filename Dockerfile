@@ -12,5 +12,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app app
 COPY corpus corpus
 COPY evaluation evaluation
+COPY tests tests
 
 CMD ["python", "-m", "app.start"]
