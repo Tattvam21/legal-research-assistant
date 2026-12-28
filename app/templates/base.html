@@ -7,6 +7,7 @@
     <title>{% block title %}Legal Research Assistant{% endblock %}</title>
     <link rel="stylesheet" href="/static/style.css">
     <script src="/static/app.js" defer></script>
+    {% block head %}{% endblock %}
 </head>
 
 <body>
@@ -15,6 +16,7 @@
         <a href="/threads">Research threads</a>
         <a href="/library">Library</a>
         <a href="/upload">Add a law</a>
+        <a href="/evaluation">Evaluation</a>
     </nav>
     {% block content %}{% endblock %}
 </body>

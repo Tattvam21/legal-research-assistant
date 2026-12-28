@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}Evaluation{% endblock %}
+
+{% block head %}
+{% if running %}
+<meta http-equiv="refresh" content="5">
+{% endif %}
+{% endblock %}
+
+{% block content %}
+<h1>Evaluation</h1>
+<p>The app answers {{ questions | length }} test questions, and the code compares each answer with the answer key. This
+    checks the section that was cited. It does not check the wording of the answer, so read the answers too.</p>
+
+{% if running %}
+<p class="status" role="status">Running. {% if run %}{{ run.results | length }} of {{ run.total }} questions are done.
+    {% endif %}This page updates itself.</p>
+{% else %}
+<form method="post" action="/evaluation">
+    <button type="submit">Run the test questions</button>
+    <small>This can take about 15 minutes. Keep Ollama open.</small>
+</form>
+{% endif %}
+
+<details>
+    <summary>See the {{ questions | length }} test questions</summary>
+    <ol>
+        {% for item in questions %}
+        <li>{{ item.question }}<br><small>Expected: {{ item.expected | join(" or ") or "a refusal" }}</small></li>
+        {% endfor %}
+    </ol>
+</details>
+
+{% if run %}
+{% if not run.finished and not running %}
+<p class="status" role="alert">This run stopped after {{ run.results | length }} of {{ run.total }} questions. Check
+    that Ollama is open, then run it again.</p>
+{% endif %}
+
+{% if run.results %}
+<h2>Results{% if not run.finished %} so far{% endif %}</h2>
+<p><small>Started {{ run.started }} with the model {{ run.model }}</small></p>
+<ul>
+    <li><strong>Citation accuracy: {{ run.citations.correct }} of {{ run.citations.total }} ({{ run.citations.percent
+            }}%).</strong> The answer cites an expected section. The target is 80%.</li>
+    <li><strong>Correct refusals: {{ run.refusals.correct }} of {{ run.refusals.total }} ({{ run.refusals.percent
+            }}%).</strong> These laws do not cover the question, and the app refused to answer.</li>
+</ul>
+
+{% for result in run.results %}
+<details class="result">
+    <summary>{{ loop.index }}. {{ result.question }}
+        <span class="{{ 'right' if result.correct else 'wrong' }}">{{ "Correct" if result.correct else "Wrong" }}</span>
+    </summary>
+    <p>Expected: {{ result.expected | join(" or ") or "a refusal" }}<br>
+        Cited: {{ result.cited | join("; ") or "nothing, the app refused" }}<br>
+        Answer key: {{ result.fact }}<br>
+        Time: {{ result.seconds | round(1) }} seconds</p>
+    {% if result.text %}
+    <p class="text">{{ result.text }}</p>
+    {% endif %}
+</details>
+{% endfor %}
+{% endif %}
+{% endif %}
+{% endblock %}

@@ -1,13 +1,15 @@
 from datetime import date
 
 import httpx
-from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi import BackgroundTasks, FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.answer import answer
 from app.database import connect, find_section, list_laws, remove_law
+from app.evaluation import latest_run, run_in_background, run_lock
+from app.questions import load_questions
 from app.search import search
 from app.threads import (
     add_pin,
@@ -194,6 +196,25 @@ def upload_law(
     return templates.TemplateResponse(
         request, "upload.html", page, status_code=400 if "error" in page else 200
     )
+
+
+@app.get("/evaluation")
+def show_evaluation(request: Request):
+    # Read the lock first. If the run ends in between, the page refreshes once more and shows it all.
+    running = run_lock.locked()
+    conn = connect()
+    run = latest_run(conn)
+    conn.close()
+    page = {"run": run, "running": running, "questions": load_questions()}
+    return templates.TemplateResponse(request, "evaluation.html", page)
+
+
+@app.post("/evaluation")
+def start_evaluation(background: BackgroundTasks):
+    # Only one run at a time. A second click finds the lock taken and starts nothing.
+    if run_lock.acquire(blocking=False):
+        background.add_task(run_in_background)
+    return RedirectResponse("/evaluation", status_code=303)
 
 
 @app.post("/laws/{document_id}/remove")

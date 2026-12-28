@@ -101,3 +101,23 @@ article {
         break-after: avoid;
     }
 }
+
+
+
+.right,
+.wrong {
+    margin-left: 8px;
+    font-size: 14px;
+}
+
+.right {
+    color: #1b6e3c;
+}
+
+.wrong {
+    color: #a63d00;
+}
+
+.result summary {
+    font-weight: normal;
+}

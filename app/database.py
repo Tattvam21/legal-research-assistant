@@ -71,6 +71,23 @@ CREATE TABLE IF NOT EXISTS pins (
     UNIQUE (thread_id, short_name, number, place)
 );
 
+CREATE TABLE IF NOT EXISTS evaluation_runs (
+    id INTEGER PRIMARY KEY,
+    model TEXT NOT NULL,
+    total INTEGER NOT NULL,
+    started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS evaluation_results (
+    id INTEGER PRIMARY KEY,
+    run_id INTEGER NOT NULL REFERENCES evaluation_runs(id),
+    question TEXT NOT NULL,
+    expected TEXT NOT NULL,
+    fact TEXT NOT NULL,
+    text TEXT,
+    seconds REAL NOT NULL
+);
+
 CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
     number, heading, text, tokenize = 'porter'
 );
