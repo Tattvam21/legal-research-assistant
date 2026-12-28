@@ -88,6 +88,18 @@ CREATE TABLE IF NOT EXISTS evaluation_results (
     seconds REAL NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS account (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    username TEXT NOT NULL,
+    salt BLOB NOT NULL,
+    password_hash BLOB NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS sessions (
+    token TEXT PRIMARY KEY,
+    expires_at TEXT NOT NULL
+);
+
 CREATE VIRTUAL TABLE IF NOT EXISTS chunks_fts USING fts5(
     number, heading, text, tokenize = 'porter'
 );

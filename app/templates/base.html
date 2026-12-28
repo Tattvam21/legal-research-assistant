@@ -11,13 +11,18 @@
 </head>
 
 <body>
+    {% block nav %}
     <nav>
         <a href="/">Ask a question</a>
         <a href="/threads">Research threads</a>
         <a href="/library">Library</a>
         <a href="/upload">Add a law</a>
         <a href="/evaluation">Evaluation</a>
+        <form class="small" method="post" action="/logout">
+            <button type="submit">Log out</button>
+        </form>
     </nav>
+    {% endblock %}
     {% block content %}{% endblock %}
 </body>
 

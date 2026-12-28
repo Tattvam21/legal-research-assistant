@@ -21,7 +21,8 @@ Do not write words like "item" or "and" inside the brackets. For two places, use
 
 BRACKET = r"\[([^\[\]]*(?:Section|Rule|Schedule)[^\[\]]*)\]"
 CITATION = r"([^,]+), ((?:Section|Rule) \d+[A-Z]*|(?:[A-Z][a-z]+ )?Schedule)((?:\(\w+\))*)"
-MENTION = r"(?:section|rule)\s+(\d+[A-Z]*)"
+# The PDFs also write "section 2" in short, as "s. 2".
+MENTION = r"\b(?:section|rule|s\.)\s+(\d+[A-Z]*)"
 
 
 def make_label(chunk):
