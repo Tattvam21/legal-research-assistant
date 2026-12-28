@@ -1,40 +1,18 @@
-from datetime import date
-
 import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
+from starlette.exceptions import HTTPException as PageError
 
+from app import login_pages, thread_pages
 from app.database import connect, find_section, list_laws, remove_law
 from app.evaluation import latest_run, run_in_background, run_lock
 from app.health import run_checks
-from app.links import link_citations
-from app.login import (
-    COOKIE,
-    MIN_PASSWORD,
-    SESSION_DAYS,
-    check_new_account,
-    create_account,
-    end_session,
-    find_account,
-    password_is_right,
-    require_login,
-    start_session,
-)
+from app.login import require_login
+from app.pages import MAX_QUESTION, OLLAMA_ERROR, QUESTION_ERROR, templates
 from app.questions import load_questions
 from app.search import search
-from app.threads import (
-    add_pin,
-    create_thread,
-    find_thread,
-    list_answers,
-    list_pins,
-    list_threads,
-    remove_answer,
-    remove_pin,
-    save_answer,
-)
 from app.upload import MAX_BYTES, UploadError, add_law, missing_numbers
 from app.usage import answer_and_log, latest_usage, usage_totals
 
@@ -43,97 +21,35 @@ app = FastAPI(
     dependencies=[Depends(require_login)], docs_url=None, redoc_url=None, openapi_url=None
 )
 app.mount("/static", StaticFiles(directory="app/static"), name="static")
-templates = Jinja2Templates(directory="app/templates")
-
-OLLAMA_ERROR = (
-    "The AI model did not answer. Check that Ollama is open and that the models named in "
-    "settings.toml are downloaded, then try again."
-)
-
-MAX_QUESTION = 1000
-QUESTION_ERROR = f"Type a question of up to {MAX_QUESTION} characters."
+app.include_router(login_pages.router)
+app.include_router(thread_pages.router)
 
 
-def remove_empty_lines(text):
-    return "\n".join(line.strip() for line in text.splitlines() if line.strip())
-
-
-templates.env.filters["remove_empty_lines"] = remove_empty_lines
-templates.env.filters["link_citations"] = link_citations
-
-
-def log_in(conn):
-    response = RedirectResponse("/", status_code=303)
-    # httponly hides the cookie from scripts. samesite stops other websites from sending forms with it.
-    response.set_cookie(
-        COOKIE, start_session(conn), max_age=SESSION_DAYS * 86400, httponly=True, samesite="lax"
+def error_page(request, message, status_code):
+    return templates.TemplateResponse(
+        request, "error.html", {"message": message}, status_code=status_code
     )
-    return response
 
 
-@app.get("/setup")
-def setup_form(request: Request):
-    conn = connect()
-    account = find_account(conn)
-    conn.close()
-    if account:
-        return RedirectResponse("/login", status_code=303)
-    page = {"setup": True, "min_password": MIN_PASSWORD}
-    return templates.TemplateResponse(request, "login.html", page)
+@app.exception_handler(PageError)
+def show_page_error(request: Request, error: PageError):
+    # The login check raises a 303 to send the visitor to the login page.
+    if error.status_code == 303:
+        return RedirectResponse(error.headers["Location"], status_code=303)
+    message = error.detail
+    if message == "Not Found":
+        message = "There is no page at this address."
+    return error_page(request, message, error.status_code)
 
 
-@app.post("/setup")
-def setup_account(
-    request: Request,
-    username: str = Form(""),
-    password: str = Form(""),
-    repeat: str = Form(""),
-):
-    username = username.strip()
-    error = check_new_account(username, password, repeat)
-    if error:
-        page = {"setup": True, "min_password": MIN_PASSWORD, "username": username, "error": error}
-        return templates.TemplateResponse(request, "login.html", page, status_code=400)
-    conn = connect()
-    try:
-        if not create_account(conn, username, password):
-            return RedirectResponse("/login", status_code=303)
-        return log_in(conn)
-    finally:
-        conn.close()
+@app.exception_handler(RequestValidationError)
+def show_input_error(request: Request, error: RequestValidationError):
+    return error_page(request, "The address or the form is not complete.", 422)
 
 
-@app.get("/login")
-def login_form(request: Request):
-    conn = connect()
-    account = find_account(conn)
-    conn.close()
-    if account is None:
-        return RedirectResponse("/setup", status_code=303)
-    return templates.TemplateResponse(request, "login.html", {})
-
-
-@app.post("/login")
-def check_login(request: Request, username: str = Form(""), password: str = Form("")):
-    username = username.strip()
-    conn = connect()
-    try:
-        if password_is_right(conn, username, password):
-            return log_in(conn)
-    finally:
-        conn.close()
-    page = {"username": username, "error": "The username or password is wrong."}
-    return templates.TemplateResponse(request, "login.html", page, status_code=401)
-
-
-@app.post("/logout")
-def log_out(request: Request):
-    conn = connect()
-    end_session(conn, request.cookies.get(COOKIE, ""))
-    conn.close()
-    response = RedirectResponse("/login", status_code=303)
-    response.delete_cookie(COOKIE)
-    return response
+@app.exception_handler(Exception)
+def show_app_error(request: Request, error: Exception):
+    return error_page(request, "The app had a problem. The terminal shows the details.", 500)
 
 
 @app.get("/")
@@ -156,108 +72,6 @@ def ask(request: Request, question: str = Form("")):
     finally:
         conn.close()
     return templates.TemplateResponse(request, "home.html", page)
-
-
-@app.get("/threads")
-def show_threads(request: Request):
-    conn = connect()
-    threads = list_threads(conn)
-    conn.close()
-    return templates.TemplateResponse(request, "threads.html", {"threads": threads})
-
-
-@app.post("/threads")
-def start_thread(title: str = Form(...)):
-    title = title.strip()[:200]
-    if not title:
-        return RedirectResponse("/threads", status_code=303)
-    conn = connect()
-    thread_id = create_thread(conn, title)
-    conn.close()
-    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
-
-
-def thread_page(request, conn, thread_id, question="", error=""):
-    thread = find_thread(conn, thread_id)
-    if thread is None:
-        raise HTTPException(status_code=404, detail="Thread not found")
-    page = {
-        "thread": thread,
-        "answers": list_answers(conn, thread_id),
-        "pins": list_pins(conn, thread_id),
-        "question": question,
-        "error": error,
-    }
-    return templates.TemplateResponse(request, "thread.html", page)
-
-
-@app.get("/threads/{thread_id}")
-def show_thread(request: Request, thread_id: int):
-    conn = connect()
-    try:
-        return thread_page(request, conn, thread_id)
-    finally:
-        conn.close()
-
-
-@app.post("/threads/{thread_id}")
-def ask_in_thread(request: Request, thread_id: int, question: str = Form("")):
-    question = question.strip()
-    conn = connect()
-    try:
-        if find_thread(conn, thread_id) is None:
-            return thread_page(request, conn, thread_id)
-        if not 0 < len(question) <= MAX_QUESTION:
-            return thread_page(request, conn, thread_id, question, QUESTION_ERROR)
-        text, chunks = answer_and_log(conn, question)
-        save_answer(conn, thread_id, question, text, chunks)
-    except httpx.HTTPError:
-        return thread_page(request, conn, thread_id, question, OLLAMA_ERROR)
-    finally:
-        conn.close()
-    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
-
-
-@app.post("/threads/{thread_id}/answers/{answer_id}/remove")
-def remove_saved_answer(thread_id: int, answer_id: int):
-    conn = connect()
-    remove_answer(conn, thread_id, answer_id)
-    conn.close()
-    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
-
-
-@app.post("/threads/{thread_id}/pins")
-def pin_place(thread_id: int, place_id: int = Form(...)):
-    conn = connect()
-    add_pin(conn, thread_id, place_id)
-    conn.close()
-    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
-
-
-@app.post("/threads/{thread_id}/pins/{pin_id}/remove")
-def unpin_place(thread_id: int, pin_id: int):
-    conn = connect()
-    remove_pin(conn, thread_id, pin_id)
-    conn.close()
-    return RedirectResponse(f"/threads/{thread_id}", status_code=303)
-
-
-@app.get("/threads/{thread_id}/note")
-def show_note(request: Request, thread_id: int):
-    conn = connect()
-    thread = find_thread(conn, thread_id)
-    answers = list_answers(conn, thread_id)
-    pins = list_pins(conn, thread_id)
-    conn.close()
-    if thread is None:
-        raise HTTPException(status_code=404, detail="Thread not found")
-    page = {
-        "thread": thread,
-        "answers": answers[::-1],
-        "pins": pins,
-        "today": date.today().strftime("%d %B %Y"),
-    }
-    return templates.TemplateResponse(request, "note.html", page)
 
 
 @app.get("/library")
@@ -340,7 +154,7 @@ def remove(document_id: int):
     removed = remove_law(conn, document_id)
     conn.close()
     if not removed:
-        raise HTTPException(status_code=404, detail="Only laws you added can be removed")
+        raise HTTPException(status_code=404, detail="Only laws you added can be removed.")
     return RedirectResponse("/library", status_code=303)
 
 
@@ -350,5 +164,7 @@ def show_section(request: Request, document_id: int, number: str):
     section = find_section(conn, document_id, number)
     conn.close()
     if section is None:
-        raise HTTPException(status_code=404, detail="Section not found")
+        raise HTTPException(
+            status_code=404, detail="This section was not found. Its law may have been removed."
+        )
     return templates.TemplateResponse(request, "section.html", {"section": section})

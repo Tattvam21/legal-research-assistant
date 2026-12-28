@@ -185,7 +185,7 @@ Both scores are from the 50 test questions on the test computer.
 2. `app/load_laws.py` reads the PDFs, splits them into sections and smaller pieces, and saves them in a SQLite database. The `bge-m3` model turns each piece into numbers that represent its meaning.
 3. When you ask a question, `app/search.py` runs a keyword search and a search by meaning, then takes results from each in turn until it has ten pieces.
 4. `app/answer.py` sends those pieces and the question to the model, checks the citations in the reply and adds any warnings.
-5. `app/main.py` shows the pages. `app/login.py` checks the login before every page.
+5. `app/main.py`, `app/login_pages.py` and `app/thread_pages.py` show the pages. `app/login.py` checks the login before every page.
 6. `app/threads.py` saves threads, answers and pins. `app/upload.py` reads a law you add.
 7. `app/evaluation.py` runs the test questions in [evaluation/questions.csv](evaluation/questions.csv).
 
