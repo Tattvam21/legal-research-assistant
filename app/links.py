@@ -18,5 +18,8 @@ def link_citations(text, places):
         url = links.get(f"{citation[1]}, {citation[2]}") if citation else None
         return f'[<a href="{url}">{match[1]}</a>]' if url else match[0]
 
-    # Escape the model's text first, so only the links added here become HTML.
-    return Markup(re.sub(BRACKET, add_link, str(escape(text))))
+    # Escape the model's text first, so only the tags added here become HTML.
+    page_text = re.sub(BRACKET, add_link, str(escape(text)))
+    # Put each warning line in a coloured box.
+    page_text = re.sub(r"(?m)^Warning: .+$", r'<span class="warning">\g<0></span>', page_text)
+    return Markup(page_text)

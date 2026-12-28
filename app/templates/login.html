@@ -5,17 +5,18 @@
 {% block nav %}{% endblock %}
 
 {% block content %}
+<p class="quiet">Legal Research Assistant</p>
 <h1>{% if setup %}Create your account{% else %}Log in{% endif %}</h1>
 {% if setup %}
-<p>This is the first start. Choose a username and a password of at least {{ min_password }} characters. They are kept
-    only on this computer.</p>
+<p class="quiet">This is the first start. Choose a username and a password of at least {{ min_password }} characters.
+    They are kept only on this computer.</p>
 {% endif %}
 
 {% if error %}
-<p class="status" role="alert">{{ error }}</p>
+<p class="message" role="alert">{{ error }}</p>
 {% endif %}
 
-<form method="post" action="{{ '/setup' if setup else '/login' }}">
+<form class="form" method="post" action="{{ '/setup' if setup else '/login' }}">
     <label for="username">Username</label>
     <input id="username" name="username" value="{{ username }}" maxlength="100" autocomplete="username" required>
     <label for="password">Password</label>

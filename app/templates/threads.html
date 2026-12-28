@@ -4,18 +4,19 @@
 
 {% block content %}
 <h1>Research threads</h1>
-<p>Keep one thread for each matter. Its questions and answers are saved.</p>
+<p class="quiet">Keep one thread for each matter. Its questions and answers are saved.</p>
 
-<form method="post" action="/threads">
+<form class="ask" method="post" action="/threads">
     <label for="title">Name of the matter</label>
     <input id="title" name="title" maxlength="200" required>
     <button type="submit">Start thread</button>
 </form>
 
-<ul>
+<ul class="list">
     {% for thread in threads %}
-    <li><a href="/threads/{{ thread.id }}">{{ thread.title }}</a>: {{ thread.total }} saved, started {{ thread.created
-        }}</li>
+    <li><a href="/threads/{{ thread.id }}">{{ thread.title }}</a><br>
+        <small>{{ thread.total }} saved, started {{ thread.created }}</small>
+    </li>
     {% else %}
     <li>No threads yet.</li>
     {% endfor %}

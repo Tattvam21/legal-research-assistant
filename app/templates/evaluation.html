@@ -10,17 +10,18 @@
 
 {% block content %}
 <h1>Evaluation</h1>
-<p>The app answers {{ questions | length }} test questions, and the code compares each answer with the answer key. This
-    checks the section that was cited. It does not check the wording of the answer, so read the answers too.</p>
+<p class="quiet">The app answers {{ questions | length }} test questions, and the code compares each answer with the
+    answer key. This checks the section that was cited. It does not check the wording of the answer, so read the answers
+    too.</p>
 
 {% if running %}
-<p class="status" role="status">Running. {% if run %}{{ run.results | length }} of {{ run.total }} questions are done.
+<p class="message" role="status">Running. {% if run %}{{ run.results | length }} of {{ run.total }} questions are done.
     {% endif %}This page updates itself.</p>
 {% else %}
 <form method="post" action="/evaluation">
+    <p class="quiet">This took 8 minutes on an Apple M4. Without a graphics card it can take over an hour. Keep Ollama
+        open.</p>
     <button type="submit">Run the test questions</button>
-    <small>This took 8 minutes on an Apple M4. Without a graphics card it can take over an hour. Keep Ollama
-        open.</small>
 </form>
 {% endif %}
 
@@ -35,22 +36,26 @@
 
 {% if run %}
 {% if not run.finished and not running %}
-<p class="status" role="alert">This run stopped after {{ run.results | length }} of {{ run.total }} questions. Check
+<p class="message" role="alert">This run stopped after {{ run.results | length }} of {{ run.total }} questions. Check
     that Ollama is open, then run it again.</p>
 {% endif %}
 
 {% if run.results %}
 <h2>Results{% if not run.finished %} so far{% endif %}</h2>
 <p><small>Started {{ run.started }} with the model {{ run.model }}</small></p>
-<ul>
-    <li><strong>Citation accuracy: {{ run.citations.correct }} of {{ run.citations.total }} ({{ run.citations.percent
-            }}%).</strong> The answer cites an expected section. The target is 80%.</li>
-    <li><strong>Correct refusals: {{ run.refusals.correct }} of {{ run.refusals.total }} ({{ run.refusals.percent
-            }}%).</strong> These laws do not cover the question, and the app refused to answer.</li>
-</ul>
+<div class="scores">
+    <p>Citation accuracy <strong>{{ run.citations.percent }}%</strong>
+        <small>{{ run.citations.correct }} of {{ run.citations.total }} answers cite an expected section. The target is
+            80%.</small>
+    </p>
+    <p>Correct refusals <strong>{{ run.refusals.percent }}%</strong>
+        <small>{{ run.refusals.correct }} of {{ run.refusals.total }} questions that these laws do not cover were
+            refused.</small>
+    </p>
+</div>
 
 {% for result in run.results %}
-<details class="result">
+<details class="row result">
     <summary>{{ loop.index }}. {{ result.question }}
         <span class="{{ 'right' if result.correct else 'wrong' }}">{{ "Correct" if result.correct else "Wrong" }}</span>
     </summary>
@@ -59,7 +64,7 @@
         Answer key: {{ result.fact }}<br>
         Time: {{ result.seconds | round(1) }} seconds</p>
     {% if result.text %}
-    <p class="text">{{ result.text }}</p>
+    <p class="text answer">{{ result.text }}</p>
     {% endif %}
 </details>
 {% endfor %}

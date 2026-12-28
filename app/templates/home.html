@@ -1,17 +1,18 @@
 {% extends "base.html" %}
 
 {% block content %}
-<h1>Legal Research Assistant</h1>
-<p>A question asked here is not saved. To keep your answers, use a <a href="/threads">research thread</a>.</p>
+<h1>Ask a question</h1>
+<p class="quiet">Answers come only from the laws in the library. A question asked here is not saved. To keep your
+    answers, use a <a href="/threads">research thread</a>.</p>
 
-<form method="post" action="/">
+<form class="ask" method="post" action="/">
     <label for="question">Your question</label>
     <input id="question" name="question" value="{{ question }}" required>
     <button type="submit">Ask</button>
 </form>
 
 {% if error %}
-<p class="status" role="alert">{{ error }}</p>
+<p class="message" role="alert">{{ error }}</p>
 {% elif places is defined %}
 <h2>{% if text %}Answer{% else %}No answer found{% endif %}</h2>
 {% include "answer.html" %}

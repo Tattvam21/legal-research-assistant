@@ -5,41 +5,41 @@
 {% block content %}
 <h1>Library</h1>
 
-<form method="get" action="/library">
+<form class="ask" method="get" action="/library">
     <label for="words">Search the laws</label>
     <input id="words" name="words" value="{{ words }}">
     <button type="submit">Search</button>
 </form>
 
 {% if error %}
-<p class="status" role="alert">{{ error }}</p>
+<p class="message" role="alert">{{ error }}</p>
 <p><a href="/library">Show all laws</a></p>
 {% elif words %}
 <h2>Closest places for "{{ words }}"</h2>
-<ul>
+<ul class="list">
     {% for result in results %}
     <li>
         <a href="/sections/{{ result.document_id }}/{{ result.number }}">{{ result.short_name }}, {{ result.name }}{{
             result.place }}</a>: {{ result.heading }}
         {% if result.status != "in force" %}<span class="status">({{ result.status }})</span>{% endif %}
-        <br>{{ result.text | truncate(200) }}
+        <br><small>{{ result.text | truncate(200) }}</small>
     </li>
     {% endfor %}
 </ul>
 <p><a href="/library">Show all laws</a></p>
 {% else %}
 {% for law in laws %}
-<details>
+<details class="row">
     <summary>{{ law.document.title }} ({{ law.sections | length }})</summary>
     {% if law.document.source_url %}
     <p><a href="{{ law.document.source_url }}">Official source</a></p>
     {% else %}
     <p class="status">Added from your file. Compare it with the official text.</p>
-    <form method="post" action="/laws/{{ law.document.id }}/remove">
+    <form class="small" method="post" action="/laws/{{ law.document.id }}/remove">
         <button type="submit">Remove this law</button>
     </form>
     {% endif %}
-    <ul>
+    <ul class="list">
         {% for section in law.sections %}
         <li>
             <a href="/sections/{{ law.document.id }}/{{ section.number }}">{{ section.name }}</a>: {{ section.heading }}

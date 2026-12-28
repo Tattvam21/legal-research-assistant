@@ -12,19 +12,24 @@
 
 <body>
     {% block nav %}
+    {% set path = request.url.path %}
     <nav>
-        <a href="/">Ask a question</a>
-        <a href="/threads">Research threads</a>
-        <a href="/library">Library</a>
-        <a href="/upload">Add a law</a>
-        <a href="/evaluation">Evaluation</a>
-        <a href="/health">Health</a>
+        <a class="brand" href="/">Legal Research Assistant</a>
+        <a href="/" {% if path=="/" %}aria-current="page" {% endif %}>Ask</a>
+        <a href="/threads" {% if path.startswith("/threads") %}aria-current="page" {% endif %}>Threads</a>
+        <a href="/library" {% if path.startswith(("/library", "/sections" )) %}aria-current="page" {% endif
+            %}>Library</a>
+        <a href="/upload" {% if path=="/upload" %}aria-current="page" {% endif %}>Add a law</a>
+        <a href="/evaluation" {% if path=="/evaluation" %}aria-current="page" {% endif %}>Evaluation</a>
+        <a href="/health" {% if path=="/health" %}aria-current="page" {% endif %}>Health</a>
         <form class="small" method="post" action="/logout">
             <button type="submit">Log out</button>
         </form>
     </nav>
     {% endblock %}
-    {% block content %}{% endblock %}
+    <main>
+        {% block content %}{% endblock %}
+    </main>
 </body>
 
 </html>

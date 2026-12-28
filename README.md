@@ -132,9 +132,9 @@ The app keeps its data in the `data` folder when you run it this way. Docker kee
 
 ### Keep research for a matter
 
-1. Open **Research threads**, type a name for the matter and click **Start thread**.
+1. Open **Threads**, type a name for the matter and click **Start thread**.
 2. Ask questions inside the thread. Each answer is saved, and so is each refusal. A question can have up to 1,000 characters.
-3. Click **Pin** beside a section that matters.
+3. Open **Sections searched** under an answer and click **Pin** beside a section that matters.
 4. Click **Open the printable note**, then **Print**. The note has your questions and answers, followed by the full text of the pinned places. To get a PDF, choose "Save as PDF" in the print window.
 
 You can take back a pin with **Unpin** and delete a saved answer with **Remove this answer**.
@@ -167,6 +167,8 @@ Open **Health** to see if Ollama, the models and the laws are ready. The same pa
 ## Settings
 
 Open `settings.toml` in a text editor, change it, then stop the app and start it again.
+
+With Docker, times are shown in Indian time. To change that, edit the `TZ` line in `compose.yaml`.
 
 `chat_model` is the model that writes the answers. The app downloads a new model at the next start.
 

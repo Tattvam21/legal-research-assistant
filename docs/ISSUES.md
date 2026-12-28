@@ -137,6 +137,10 @@ Each entry says what went wrong, why, and what fixed it.
 - **Problem:** without its graphics chip, the test computer needed up to 55 seconds for one answer. A slower laptop could pass the old limit of 180 seconds.
 - **Fix:** the limit is now 600 seconds.
 
+### 27. Saved answers showed a time 5 and a half hours too early
+- **Cause:** the app shows local time, but a Docker container has no local time and uses UTC.
+- **Fix:** `compose.yaml` sets the time zone to Indian time. The database always stored UTC, so old answers also show the right time now.
+
 ## Still open
 
 - **Real citation, wrong meaning:** the checker proves that a place exists, not that the AI understood it.

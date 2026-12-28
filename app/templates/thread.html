@@ -6,33 +6,35 @@
 <h1>{{ thread.title }}</h1>
 <p><a href="/threads/{{ thread.id }}/note">Open the printable note</a></p>
 
-<form method="post" action="/threads/{{ thread.id }}">
+<form class="ask" method="post" action="/threads/{{ thread.id }}">
     <label for="question">Your question</label>
     <input id="question" name="question" value="{{ question }}" required>
     <button type="submit">Ask and save</button>
 </form>
 
 {% if error %}
-<p class="status" role="alert">{{ error }} Nothing was saved.</p>
+<p class="message" role="alert">{{ error }} Nothing was saved.</p>
 {% endif %}
 
 <h2>Pinned sections</h2>
-<ul>
+<ul class="list pins">
     {% for pin in pins %}
     <li>
-        {% if pin.document_id %}
-        <a href="/sections/{{ pin.document_id }}/{{ pin.number }}">{{ pin.short_name }}, {{ pin.name }}{{ pin.place
-            }}</a>: {{ pin.heading }}
-        {% else %}
-        {{ pin.short_name }}, {{ pin.name }}{{ pin.place }}: {{ pin.heading }} <span class="status">(no longer in the
-            library)</span>
-        {% endif %}
+        <span>
+            {% if pin.document_id %}
+            <a href="/sections/{{ pin.document_id }}/{{ pin.number }}">{{ pin.short_name }}, {{ pin.name }}{{ pin.place
+                }}</a>: {{ pin.heading }}
+            {% else %}
+            {{ pin.short_name }}, {{ pin.name }}{{ pin.place }}: {{ pin.heading }}
+            <span class="status">(no longer in the library)</span>
+            {% endif %}
+        </span>
         <form class="small" method="post" action="/threads/{{ thread.id }}/pins/{{ pin.id }}/remove">
             <button type="submit">Unpin</button>
         </form>
     </li>
     {% else %}
-    <li>Nothing pinned yet. Use the Pin button beside a section below.</li>
+    <li>Nothing pinned yet. Open "Sections searched" under an answer and use the Pin button.</li>
     {% endfor %}
 </ul>
 

@@ -1,27 +1,32 @@
 {% if text %}
-<p class="text">{{ text | link_citations(places) }}</p>
-<h3>Sections searched</h3>
+<div class="text answer">{{ text | link_citations(places) }}</div>
 {% else %}
-<p>The law in this library does not answer this question. These are the closest sections:</p>
+<p class="message">The law in this library does not answer this question. These are the closest sections.</p>
 {% endif %}
-<ul>
-    {% for place in places %}
-    <li>
-        {% if place.document_id %}
-        <a href="/sections/{{ place.document_id }}/{{ place.number }}">{{ place.short_name }}, {{ place.name }}{{
-            place.place }}</a>: {{ place.heading }}
-        {% else %}
-        {{ place.short_name }}, {{ place.name }}{{ place.place }}: {{ place.heading }} <span class="status">(no longer
-            in the library)</span>
-        {% endif %}
-        {% if thread and place.pin_id %}
-        <small>Pinned</small>
-        {% elif thread and place.document_id %}
-        <form class="small" method="post" action="/threads/{{ thread.id }}/pins">
-            <input type="hidden" name="place_id" value="{{ place.id }}">
-            <button type="submit">Pin</button>
-        </form>
-        {% endif %}
-    </li>
-    {% endfor %}
-</ul>
+<details {% if not text %}open{% endif %}>
+    <summary>{% if text %}Sections searched{% else %}Closest sections{% endif %} ({{ places | length }})</summary>
+    <ul class="list pins">
+        {% for place in places %}
+        <li>
+            <span>
+                {% if place.document_id %}
+                <a href="/sections/{{ place.document_id }}/{{ place.number }}">{{ place.short_name }}, {{ place.name
+                    }}{{
+                    place.place }}</a>: {{ place.heading }}
+                {% else %}
+                {{ place.short_name }}, {{ place.name }}{{ place.place }}: {{ place.heading }}
+                <span class="status">(no longer in the library)</span>
+                {% endif %}
+            </span>
+            {% if thread and place.pin_id %}
+            <small>Pinned</small>
+            {% elif thread and place.document_id %}
+            <form class="small" method="post" action="/threads/{{ thread.id }}/pins">
+                <input type="hidden" name="place_id" value="{{ place.id }}">
+                <button type="submit">Pin</button>
+            </form>
+            {% endif %}
+        </li>
+        {% endfor %}
+    </ul>
+</details>

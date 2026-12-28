@@ -7,6 +7,8 @@ services:
     environment:
       APP_HOST: "0.0.0.0"
       APP_PORT: "${APP_PORT:-8000}"
+      # A container has no local time of its own, so times are shown in Indian time.
+      TZ: "${TZ:-Asia/Kolkata}"
       # Ollama runs on the computer itself, outside the container.
       OLLAMA_URL: "http://host.docker.internal:11434"
     extra_hosts:

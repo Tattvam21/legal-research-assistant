@@ -5,12 +5,12 @@
 {% block content %}
 <p class="screen-only">
     <a href="/threads/{{ thread.id }}">Back to the thread</a>
-    <button id="print" type="button">Print</button>
+    <span class="small"><button id="print" type="button">Print</button></span>
 </p>
 
 <h1>Research note: {{ thread.title }}</h1>
-<p>{{ today }}. Written with an AI model from the laws in this library. Check each section against the official text
-    before you rely on it.</p>
+<p class="quiet">{{ today }}. Written with an AI model from the laws in this library. Check each section against the
+    official text before you rely on it.</p>
 
 <h2>Questions and answers</h2>
 {% for item in answers %}
@@ -33,7 +33,7 @@
 <article>
     <h3>{{ pin.short_name }}, {{ pin.name }}{{ pin.place }}: {{ pin.heading }}</h3>
     {% if pin.text %}
-    <p class="status">Status: {{ pin.status }}</p>
+    <p class="{{ 'quiet' if pin.status == 'in force' else 'status' }}">Status: {{ pin.status }}</p>
     <div class="text">{{ pin.text | remove_empty_lines }}</div>
     {% else %}
     <p class="status">This text is no longer in the library.</p>
