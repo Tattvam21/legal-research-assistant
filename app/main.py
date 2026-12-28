@@ -6,9 +6,10 @@ from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from app.answer import answer
 from app.database import connect, find_section, list_laws, remove_law
 from app.evaluation import latest_run, run_in_background, run_lock
+from app.health import run_checks
+from app.links import link_citations
 from app.login import (
     COOKIE,
     MIN_PASSWORD,
@@ -35,6 +36,7 @@ from app.threads import (
     save_answer,
 )
 from app.upload import MAX_BYTES, UploadError, add_law, missing_numbers
+from app.usage import answer_and_log, latest_usage, usage_totals
 
 # FastAPI's own /docs pages are off because the login check does not cover them.
 app = FastAPI(
@@ -48,12 +50,16 @@ OLLAMA_ERROR = (
     "settings.toml are downloaded, then try again."
 )
 
+MAX_QUESTION = 1000
+QUESTION_ERROR = f"Type a question of up to {MAX_QUESTION} characters."
+
 
 def remove_empty_lines(text):
     return "\n".join(line.strip() for line in text.splitlines() if line.strip())
 
 
 templates.env.filters["remove_empty_lines"] = remove_empty_lines
+templates.env.filters["link_citations"] = link_citations
 
 
 def log_in(conn):
@@ -136,11 +142,15 @@ def home(request: Request):
 
 
 @app.post("/")
-def ask(request: Request, question: str = Form(...)):
+def ask(request: Request, question: str = Form("")):
+    question = question.strip()
     page = {"question": question}
+    if not 0 < len(question) <= MAX_QUESTION:
+        page["error"] = QUESTION_ERROR
+        return templates.TemplateResponse(request, "home.html", page, status_code=400)
     conn = connect()
     try:
-        page["text"], page["places"] = answer(conn, question)
+        page["text"], page["places"] = answer_and_log(conn, question)
     except httpx.HTTPError:
         page["error"] = OLLAMA_ERROR
     finally:
@@ -191,13 +201,15 @@ def show_thread(request: Request, thread_id: int):
 
 
 @app.post("/threads/{thread_id}")
-def ask_in_thread(request: Request, thread_id: int, question: str = Form(...)):
+def ask_in_thread(request: Request, thread_id: int, question: str = Form("")):
     question = question.strip()
     conn = connect()
     try:
-        if find_thread(conn, thread_id) is None or not question:
+        if find_thread(conn, thread_id) is None:
             return thread_page(request, conn, thread_id)
-        text, chunks = answer(conn, question)
+        if not 0 < len(question) <= MAX_QUESTION:
+            return thread_page(request, conn, thread_id, question, QUESTION_ERROR)
+        text, chunks = answer_and_log(conn, question)
         save_answer(conn, thread_id, question, text, chunks)
     except httpx.HTTPError:
         return thread_page(request, conn, thread_id, question, OLLAMA_ERROR)
@@ -251,15 +263,16 @@ def show_note(request: Request, thread_id: int):
 @app.get("/library")
 def library(request: Request, words: str = ""):
     words = words.strip()
+    page = {"words": words}
     conn = connect()
-    laws = list_laws(conn)
-    results = search(conn, words) if words else []
-    conn.close()
-    return templates.TemplateResponse(
-        request,
-        "library.html",
-        {"laws": laws, "words": words, "results": results},
-    )
+    try:
+        page["laws"] = list_laws(conn)
+        page["results"] = search(conn, words) if words else []
+    except httpx.HTTPError:
+        page["error"] = OLLAMA_ERROR
+    finally:
+        conn.close()
+    return templates.TemplateResponse(request, "library.html", page)
 
 
 @app.get("/upload")
@@ -307,6 +320,18 @@ def start_evaluation(background: BackgroundTasks):
     if run_lock.acquire(blocking=False):
         background.add_task(run_in_background)
     return RedirectResponse("/evaluation", status_code=303)
+
+
+@app.get("/health")
+def show_health(request: Request):
+    conn = connect()
+    page = {
+        "checks": run_checks(conn),
+        "totals": usage_totals(conn),
+        "entries": latest_usage(conn),
+    }
+    conn.close()
+    return templates.TemplateResponse(request, "health.html", page)
 
 
 @app.post("/laws/{document_id}/remove")

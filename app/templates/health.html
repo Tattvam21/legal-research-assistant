@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}Health{% endblock %}
+
+{% block content %}
+<h1>Health</h1>
+<ul>
+    {% for check in checks %}
+    <li><strong>{{ check.name }}</strong>
+        <span class="{{ 'right' if check.ok else 'wrong' }}">{{ "OK" if check.ok else "Problem" }}</span><br>
+        {{ check.detail }}
+    </li>
+    {% endfor %}
+</ul>
+
+<h2>Usage</h2>
+<p>The log keeps the time, the model, the result and how long it took. It does not keep the question. Test runs on the
+    Evaluation page are not counted.</p>
+{% if totals.questions %}
+<ul>
+    <li>Questions: {{ totals.questions }} ({{ totals.answered }} answered, {{ totals.refused }} refused, {{
+        totals.errors }} failed)</li>
+    {% if totals.average %}
+    <li>Average time: {{ totals.average | round(1) }} seconds</li>
+    <li>Slowest: {{ totals.slowest | round(1) }} seconds</li>
+    {% endif %}
+</ul>
+
+<h3>Last {{ entries | length }} questions</h3>
+<table>
+    <tr>
+        <th>Time</th>
+        <th>Model</th>
+        <th>Result</th>
+        <th>Seconds</th>
+    </tr>
+    {% for entry in entries %}
+    <tr>
+        <td>{{ entry.asked }}</td>
+        <td>{{ entry.model }}</td>
+        <td>{{ entry.result }}</td>
+        <td>{{ entry.seconds | round(1) }}</td>
+    </tr>
+    {% endfor %}
+</table>
+{% else %}
+<p>No questions asked yet.</p>
+{% endif %}
+{% endblock %}

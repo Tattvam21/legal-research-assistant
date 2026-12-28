@@ -11,7 +11,10 @@
     <button type="submit">Search</button>
 </form>
 
-{% if words %}
+{% if error %}
+<p class="status" role="alert">{{ error }}</p>
+<p><a href="/library">Show all laws</a></p>
+{% elif words %}
 <h2>Closest places for "{{ words }}"</h2>
 <ul>
     {% for result in results %}

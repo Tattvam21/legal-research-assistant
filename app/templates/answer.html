@@ -1,5 +1,5 @@
 {% if text %}
-<p class="text">{{ text }}</p>
+<p class="text">{{ text | link_citations(places) }}</p>
 <h3>Sections searched</h3>
 {% else %}
 <p>The law in this library does not answer this question. These are the closest sections:</p>

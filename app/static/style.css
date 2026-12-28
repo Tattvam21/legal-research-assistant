@@ -121,3 +121,11 @@ article {
 .result summary {
     font-weight: normal;
 }
+
+
+th,
+td {
+    padding: 6px 16px 6px 0;
+    text-align: left;
+    border-bottom: 1px solid #cbd2d9;
+}
