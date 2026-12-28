@@ -1,9 +1,12 @@
+import os
+
 import httpx
 
 from app.settings import load_settings
 
 MODEL = load_settings()["model"]
-OLLAMA_URL = MODEL["url"]
+# Docker sets OLLAMA_URL, because "localhost" inside a container is the container itself.
+OLLAMA_URL = os.environ.get("OLLAMA_URL", MODEL["url"])
 CHAT_MODEL = MODEL["chat_model"]
 EMBED_MODEL = MODEL["embed_model"]
 

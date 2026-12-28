@@ -104,12 +104,16 @@ def load_intermediary_rules(conn):
     )
 
 
-if __name__ == "__main__":
-    conn = connect()
+def load_all_laws(conn):
     load_it_act(conn)
     load_dpdp_act(conn)
     load_dpdp_rules(conn)
     load_intermediary_rules(conn)
+
+
+if __name__ == "__main__":
+    conn = connect()
+    load_all_laws(conn)
     rows = conn.execute(
         """
         SELECT documents.short_name, sections.status, COUNT(*) AS total

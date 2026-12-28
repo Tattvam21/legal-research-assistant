@@ -1,0 +1,17 @@
+services:
+  app:
+    build: .
+    ports:
+      # Only this computer can open the app. APP_PORT changes the port, which is 8000 by default.
+      - "127.0.0.1:${APP_PORT:-8000}:${APP_PORT:-8000}"
+    environment:
+      APP_HOST: "0.0.0.0"
+      APP_PORT: "${APP_PORT:-8000}"
+      # Ollama runs on the computer itself, outside the container.
+      OLLAMA_URL: "http://host.docker.internal:11434"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # The account, threads and laws stay in the data folder when the container is removed.
+      - ./data:/app/data
+      - ./settings.toml:/app/settings.toml:ro

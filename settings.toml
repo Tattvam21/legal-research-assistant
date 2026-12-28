@@ -1,7 +1,7 @@
 # Restart the app after changing this file.
 
 [model]
-# Where Ollama runs.
+# Where Ollama runs. With Docker, change OLLAMA_URL in compose.yaml instead.
 url = "http://localhost:11434"
 
 # The model that writes the answers. Download it first with "ollama pull".
