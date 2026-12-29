@@ -1,3 +1,5 @@
+import re
+
 from app.database import connect, save_law
 from app.dpdp_act import parse_dpdp_act, parse_schedule
 from app.parser import split_schedules, split_sections
@@ -20,6 +22,12 @@ DPDP_IN_FORCE = {"1", "2", "18", "19", "20", "21", "22", "23", "24", "25", "26",
 DPDP_PARTLY = {"6", "27", "44"}
 DPDP_RULES_IN_FORCE = {"1", "2", "4", "17", "18", "19", "20", "21",
                        "First Schedule", "Fifth Schedule", "Sixth Schedule"}
+
+
+def tidy(section):
+    # The PDFs put changed words in brackets, often with a footnote number, such as "1[Tribunal]".
+    section["heading"] = re.sub(r"\d?\[|\]", "", section["heading"])
+    section["text"] = section["text"].lstrip(" \n–—")
 
 
 def it_act_status(section):
@@ -47,7 +55,9 @@ def load_it_act(conn):
     sections = split_sections(clean_it_act(text))
     sections += split_schedules(clean_it_act_schedule(text))
     for section in sections:
+        # The status comes first, because it needs the bracket that tidy removes.
         section["status"] = it_act_status(section)
+        tidy(section)
     save_law(
         conn,
         "Information Technology Act, 2000",
@@ -94,6 +104,7 @@ def load_intermediary_rules(conn):
     sections = split_sections(text)
     for section in sections:
         section["status"] = "in force"
+        tidy(section)
     save_law(
         conn,
         "IT (Intermediary Guidelines and Digital Media Ethics Code) Rules, 2021",

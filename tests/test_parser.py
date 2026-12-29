@@ -48,6 +48,13 @@ class OfficialLawsTest(unittest.TestCase):
                     self.assertTrue(section["heading"].strip())
                     self.assertTrue(section["text"].strip())
 
+    def test_headings_have_no_marks_from_the_pdf(self):
+        for name, sections in self.laws.items():
+            for number, section in sections.items():
+                with self.subTest(law=name, number=number):
+                    self.assertNotRegex(section["heading"], r"[\[\]]")
+                    self.assertNotRegex(section["text"], r"^\s*[–—]")
+
     def test_text_is_under_the_right_number(self):
         self.assertIn("identity theft", self.laws["IT Act"]["66C"]["heading"])
         self.assertIn("three years", self.laws["IT Act"]["66C"]["text"])
@@ -56,6 +63,7 @@ class OfficialLawsTest(unittest.TestCase):
 
     def test_status_labels(self):
         self.assertEqual(self.laws["IT Act"]["66A"]["status"], "omitted")
+        self.assertEqual(self.laws["IT Act"]["20"]["status"], "omitted")
         self.assertEqual(self.laws["IT Act"]["66C"]["status"], "in force")
         self.assertEqual(self.laws["DPDP Rules"]["7"]["status"], "not yet in force")
 

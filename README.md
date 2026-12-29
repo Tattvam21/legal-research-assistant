@@ -195,7 +195,7 @@ Ollama runs outside Docker so that it can use the graphics card of a Mac.
 
 ## Automatic tests
 
-25 tests check the parser, the citation checker, the refusals and the login. They use a fake AI model, so they take a few seconds. With Docker:
+26 tests check the parser, the citation checker, the refusals and the login. They use a fake AI model, so they take a few seconds. With Docker:
 
 ```bash
 docker compose run --rm app python -m unittest

@@ -141,6 +141,12 @@ Each entry says what went wrong, why, and what fixed it.
 - **Cause:** the app shows local time, but a Docker container has no local time and uses UTC.
 - **Fix:** `compose.yaml` sets the time zone to Indian time. The database always stored UTC, so old answers also show the right time now.
 
+### 28. Titles had stray brackets and footnote numbers
+- **Problem:** Section 66A was shown as "[Punishment for sending offensive messages", and 28 other titles had similar marks.
+- **Cause:** the official PDFs put omitted and changed words in brackets, often with a footnote number.
+- **Fix:** `tidy` in `load_laws.py` cleans the title after the status is set, because the bracket shows that a section was omitted.
+- **Check:** no status changed, and the test questions gave the same score, 37 of 40.
+
 ## Still open
 
 - **Real citation, wrong meaning:** the checker proves that a place exists, not that the AI understood it.
