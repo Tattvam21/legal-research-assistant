@@ -158,6 +158,14 @@ Each entry says what went wrong, why, and what fixed it.
 - **Cause:** Docker, Ollama and the models all go to drive C by default.
 - **Fix:** the README now shows how to put them on another drive.
 
+## Answer review (Day 5)
+
+### 31. A high score hid incomplete answers
+- **Problem:** 37 of 40 answers cited an expected section. An AI-assisted review of the same answers against the law found 28 correct, 8 incomplete and 4 wrong.
+- **Cause:** the small model gives the main rule and often leaves out the exception. In the answer about website liability it changed "or" to "and".
+- **Tried:** instructions that ask for exceptions. A broad one completed most of the weak answers, but it added a false paragraph and turned a refusal into a wrong "No". A narrow one completed three answers, but made two others worse, and the score fell to 36 of 40.
+- **Decision:** the instructions stay as they are. The README gives these numbers and tells the reader to open the cited section.
+
 ## Still open
 
 - **Real citation, wrong meaning:** the checker proves that a place exists, not that the AI understood it.
@@ -165,6 +173,7 @@ Each entry says what went wrong, why, and what fixed it.
 - **Missing text:** the IT Act Second Schedule and the Intermediary Rules appendix are not loaded.
 - **Search misses one test question:** the question about the longest time to respond to a data protection grievance needs DPDP Rules, Rule 14. Search ranks it 13th, and only the top 10 are used.
 - **Three test questions are wrong:** the time to appeal a Board order and sending a complaint to mediation are refused. The grievance question is answered from the wrong law.
+- **Wrong condition:** the answer about when a website is not liable joins two conditions of IT Act, Section 79(2) with "and". The law says "or".
 - **The score checks the section, not the wording:** answers still have to be read by hand.
 - **Not tested on Linux:** the app was tested on an Apple M4 Mac and installed on one Windows 11 PC.
 - **Uploaded laws:** schedules are not added, and an unusual layout may not split perfectly.

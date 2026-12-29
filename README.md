@@ -246,7 +246,7 @@ Without Docker, use `.venv\Scripts\python -m unittest` on Windows or `.venv/bin/
 
 - The citation check proves that the cited place exists. It can't prove that the model understood it, so read the linked section before relying on an answer.
 - The score checks the cited section, not the wording. An answer can cite the right section and still contain a mistake.
-- An answer can be incomplete, for example by leaving out a condition or an exception.
+- An answer can be incomplete, for example by leaving out a condition or an exception. In an AI-assisted review of the 40 test answers against the law, 28 were correct, 8 were incomplete and 4 were wrong. Two of the wrong ones were refusals of questions that the law does answer.
 - The IT Act Second Schedule (electronic signature methods) and the Intermediary Rules appendix (code of ethics) are not loaded yet.
 - Laws come in many layouts, so a law you add may not split perfectly. If its headings are in the margin, the app uses the first words of the section as the heading.
 - Some section texts still contain page numbers or footnotes from the PDF.
