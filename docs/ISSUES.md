@@ -147,6 +147,17 @@ Each entry says what went wrong, why, and what fixed it.
 - **Fix:** `tidy` in `load_laws.py` cleans the title after the status is set, because the bracket shows that a section was omitted.
 - **Check:** no status changed, and the test questions gave the same score, 37 of 40.
 
+## Windows test (Day 5)
+
+### 29. Docker Desktop did not install on Windows
+- **Problem:** the installer closed, and `docker` was "not recognized".
+- **Cause:** Docker's log said that the Windows feature "Virtual Machine Platform" was off. The per-user installation is not allowed to turn it on.
+- **Fix:** run `wsl --install --no-distribution` as administrator, restart, and choose the all-users installation. The README now says this before the Docker step.
+
+### 30. Drive C was too small
+- **Cause:** Docker, Ollama and the models all go to drive C by default.
+- **Fix:** the README now shows how to put them on another drive.
+
 ## Still open
 
 - **Real citation, wrong meaning:** the checker proves that a place exists, not that the AI understood it.
@@ -155,5 +166,5 @@ Each entry says what went wrong, why, and what fixed it.
 - **Search misses one test question:** the question about the longest time to respond to a data protection grievance needs DPDP Rules, Rule 14. Search ranks it 13th, and only the top 10 are used.
 - **Three test questions are wrong:** the time to appeal a Board order and sending a complaint to mediation are refused. The grievance question is answered from the wrong law.
 - **The score checks the section, not the wording:** answers still have to be read by hand.
-- **Not tested on Windows or Linux:** the app was only tested on an Apple M4 Mac.
+- **Not tested on Linux:** the app was tested on an Apple M4 Mac and installed on one Windows 11 PC.
 - **Uploaded laws:** schedules are not added, and an unusual layout may not split perfectly.

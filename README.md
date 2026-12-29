@@ -33,18 +33,32 @@ Go to: [What you need](#what-you-need) | [Install it](#install-it) | [Without Do
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/), which runs the app
 - [Ollama](https://ollama.com/download), which runs the AI models
 - 16 GB of memory is recommended. The AI models use about 6 GB while the app is answering
-- About 15 GB of free disk space
+- About 15 GB of free disk space. On Windows, this is on drive C unless you [use another drive](#windows-use-another-drive)
 - An internet connection for the installation. After that, the app works without one
 
 A graphics card is not required, but it makes answers much faster. On an Apple M4 Mac most answers took less than 15 seconds. The same computer needed up to a minute without its graphics chip, and an older laptop can need several minutes.
 
-I tested the app on an Apple M4 Mac with 32 GB of memory. I have not tested it on Windows or Linux.
+I tested the app on an Apple M4 Mac with 32 GB of memory. I also installed it on a Windows 11 PC and checked the main features there. I have not tested it on Linux.
 
 ## Install it
 
 ### 1. Install Docker Desktop and Ollama
 
-Install both from the links above, then open both. On Windows, Docker Desktop may ask you to turn on WSL 2 and restart the computer. Wait until Docker Desktop says that the engine is running.
+**On a Mac:** install both from the links above.
+
+**On Windows:** Docker Desktop needs a Windows feature that is often turned off, so turn it on first.
+
+1. Right-click the Start button and open PowerShell or Terminal as administrator.
+2. Run this command, then restart the computer:
+
+```powershell
+wsl --install --no-distribution
+```
+
+3. If drive C has less than 15 GB free, follow [Windows: use another drive](#windows-use-another-drive) instead of the next step.
+4. Install Docker Desktop and Ollama from the links above. In the Docker installer, choose **All-users installation** and **WSL 2** if it asks.
+
+**On both:** open Docker Desktop and Ollama. Wait until Docker Desktop says that the engine is running.
 
 ### 2. Open a terminal in the project folder
 
@@ -80,6 +94,31 @@ The models take about 5 minutes at 100 Mbps and 10 minutes at 50 Mbps. If Docker
 ### Stop and start again
 
 Press Ctrl+C in the terminal to stop the app. To start it again, open Docker Desktop and Ollama and run `docker compose up` in the project folder. It takes a few seconds, because everything is already downloaded. Your account and threads are kept.
+
+### Windows: use another drive
+
+These steps put Docker Desktop, Ollama and the models on drive D. Drive C still needs a few GB for Windows itself. Turn on the Windows feature first, as described in step 1 of the installation.
+
+1. Create the folder `D:\Setup` and move both installers into it.
+2. Open PowerShell as administrator and install Docker Desktop. Choose **All-users installation** and **WSL 2**:
+
+```powershell
+Start-Process 'D:\Setup\Docker Desktop Installer.exe' -Wait -ArgumentList 'install','--installation-dir=D:\Docker','--wsl-default-data-root=D:\DockerData'
+```
+
+3. Open a normal PowerShell window and choose the folder for the models:
+
+```powershell
+setx OLLAMA_MODELS "D:\OllamaModels"
+```
+
+4. Close that window, open a new one and install Ollama:
+
+```powershell
+D:\Setup\OllamaSetup.exe /DIR="D:\Ollama"
+```
+
+Open Docker Desktop and Ollama, then continue with step 2 of the installation.
 
 ## Install without Docker
 
@@ -223,7 +262,8 @@ Start with the **Health** page. It shows what is missing and what to do.
 |---|---|
 | "Cannot connect to the Docker daemon", or an error with `dockerDesktopLinuxEngine` | Open Docker Desktop and wait until the engine is running, then try again |
 | "no configuration file provided" | The terminal is in the wrong folder. Go to the folder that contains `compose.yaml` |
-| Docker Desktop on Windows asks for WSL or virtualization | Open PowerShell as administrator, run `wsl --install` and restart. If it still asks, turn on virtualization in the BIOS, or [install without Docker](#install-without-docker) |
+| "docker is not recognized" on Windows | Close PowerShell and open a new window. If Docker Desktop is not in the Start menu, its installation did not finish, so run the installer again |
+| Docker Desktop on Windows needs "Virtual Machine Platform", WSL or virtualization | Open PowerShell as administrator, run `wsl --install --no-distribution` and restart. Then run the installer again and choose **All-users installation**. If it still asks, turn on virtualization in the BIOS, or [install without Docker](#install-without-docker) |
 | "Ollama does not answer" keeps repeating | Open Ollama. The app continues by itself |
 | "Could not download" a model | Check the internet connection and the model name in `settings.toml`, then start the app again |
 | "address already in use" or "port is already allocated" | Another program uses port 8000. See below |
